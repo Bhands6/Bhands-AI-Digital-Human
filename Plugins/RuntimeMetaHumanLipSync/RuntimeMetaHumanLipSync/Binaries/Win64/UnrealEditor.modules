@@ -1,0 +1,9 @@
+{
+	"BuildId": "33043543",
+	"Modules": 
+	{
+		"RuntimeMetaHumanLipSync": "UnrealEditor-RuntimeMetaHumanLipSync.dll",
+		"RuntimeMetaHumanLipSyncDeveloper": "UnrealEditor-RuntimeMetaHumanLipSyncDeveloper.dll",
+		"RuntimeMetaHumanLipSyncEditor": "UnrealEditor-RuntimeMetaHumanLipSyncEditor.dll"
+	}
+}

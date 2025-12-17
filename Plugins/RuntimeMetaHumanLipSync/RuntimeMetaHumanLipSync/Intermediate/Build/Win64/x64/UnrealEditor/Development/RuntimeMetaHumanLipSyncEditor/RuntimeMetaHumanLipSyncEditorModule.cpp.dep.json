@@ -1,0 +1,31 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\source\\runtimemetahumanlipsynceditor\\private\\runtimemetahumanlipsynceditormodule.cpp",
+        "ProvidedModule": "",
+        "PCH": "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\intermediate\\build\\win64\\x64\\icc_ai_digitaleditor\\development\\unrealed\\sharedpch.unrealed.project.valapi.cpp20.h.pch",
+        "Includes": [
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\runtimemetahumanlipsynceditor\\definitions.runtimemetahumanlipsynceditor.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\developer\\developertoolsettings\\classes\\settings\\projectpackagingsettings.h",
+            "e:\\progarm files\\ue_5.4\\engine\\intermediate\\build\\win64\\unrealeditor\\inc\\developertoolsettings\\uht\\projectpackagingsettings.generated.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\interfaces\\ipluginmanager.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\plugindescriptor.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\custombuildsteps.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\localizationdescriptor.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\moduledescriptor.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\plugindisalloweddescriptor.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\pluginreferencedescriptor.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\versescope.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\projects\\public\\interfaces\\iprojectmanager.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\core\\public\\misc\\engineversioncomparison.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\editor\\gameprojectgeneration\\public\\gameprojectgenerationmodule.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\editor\\gameprojectgeneration\\public\\addtoprojectconfig.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\assetregistry\\public\\assetregistry\\assetregistrymodule.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\assetregistry\\public\\assetregistry\\iassetregistry.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\coreuobject\\public\\misc\\assetregistryinterface.h",
+            "e:\\progarm files\\ue_5.4\\engine\\intermediate\\build\\win64\\unrealeditor\\inc\\assetregistry\\uht\\iassetregistry.generated.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}
