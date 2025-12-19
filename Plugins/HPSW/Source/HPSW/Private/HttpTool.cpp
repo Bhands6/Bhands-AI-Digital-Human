@@ -221,6 +221,7 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 				{
 					if (!Text.IsEmpty())
 					{
+						AccumulatedData += Text;
 						// 立即广播文本增量
 						OnStreamTextDelta.Broadcast(Text, false);
 						UE_LOG(LogTemp, Log, TEXT("Delta: %s"), *Text);
@@ -230,6 +231,8 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		}
 		else if (EventType == TEXT("message_start"))
 		{
+			//  重置累积数据
+			AccumulatedData.Empty();
 			UE_LOG(LogTemp, Log, TEXT("Message Start: %s"), *EventData);
 		}
 		else if (EventType == TEXT("message_stop"))
@@ -237,6 +240,10 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 			// 消息结束
 			OnStreamTextDelta.Broadcast(TEXT(""), true);
 			UE_LOG(LogTemp, Log, TEXT("Message Stop"));
+			UE_LOG(LogTemp, Log, TEXT("-----All Message : %s"), *AccumulatedData);
+
+			//  清理
+			AccumulatedData.Empty();
 		}
 	}
 }
@@ -296,6 +303,7 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 	CurrentRequest.Reset();
 	PendingData.Empty();
 	CurrentEventBlock.Empty();
+	AccumulatedData.Empty();
 	TotalBytesReceived = 0;
 	bIsStreamingRequest = false;
 }
