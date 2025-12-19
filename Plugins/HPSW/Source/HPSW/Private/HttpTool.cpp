@@ -9,9 +9,6 @@
 #include "HttpModule.h"
 #include <JsonObjectConverter.h>
 
-//UHttpTool::UHttpTool()
-//{
-//}
 
 void UHttpTool::SendHTTPRequest(
 	ERequestType RequestType,
@@ -19,7 +16,8 @@ void UHttpTool::SendHTTPRequest(
 	const TMap<FString, FString>& Headers,
 	const FString& Model,
 	const FString& Role,
-	const FString& UseMessage, bool Stream = false)
+	const FString& UseMessage, 
+	bool Stream)
 {
 	// 创建 HTTP 请求
 	TSharedRef<IHttpRequest> HttpRequest = FHttpModule::Get().CreateRequest();
@@ -83,7 +81,21 @@ void UHttpTool::SendHTTPRequest(
 			HttpRequest->SetHeader("Content-Type", "application/json");
 		}
 	}
+	// 重置状态
+	bIsStreamingRequest = Stream;
+	TotalBytesReceived = 0;
+	PendingData.Empty();
+	CurrentEventBlock.Empty();
+	CurrentRequest = HttpRequest;
+
 	//绑定回调
+	//HttpRequest->OnProcessRequestComplete().BindUObject(this, &UHttpTool::HandleHTTPResponse);
+	if (Stream)
+	{
+		// 流式请求使用进度回调
+		HttpRequest->OnRequestProgress().BindUObject(this, &UHttpTool::HandleHTTPProgress);
+	}
+	// 总是绑定完成回调
 	HttpRequest->OnProcessRequestComplete().BindUObject(this, &UHttpTool::HandleHTTPResponse);
 
 	//发送请求
@@ -92,316 +104,334 @@ void UHttpTool::SendHTTPRequest(
 
 
 
+// 新增进度处理函数
+void UHttpTool::HandleHTTPProgress(FHttpRequestPtr Request, int32 BytesSent, int32 BytesReceived)
+{
+	if (!Request.IsValid() || !bIsStreamingRequest) return;
+	// 从请求获取响应
+	FHttpResponsePtr Response = Request->GetResponse();
+	if (!Response.IsValid()) return;
 
+	// 只处理流式响应
+	const TArray<uint8>& Content = Response->GetContent();
+	const int32 CurrentContentSize = Content.Num();
+
+	// 如果没有新数据，返回
+	if (CurrentContentSize <= TotalBytesReceived) return;
+
+	// 提取新数据块
+	const int32 NewSize = CurrentContentSize - TotalBytesReceived;
+	const uint8* NewDataPtr = Content.GetData() + TotalBytesReceived;
+
+	// 转换为FString（UTF8编码）
+	FString NewData = FString(UTF8_TO_TCHAR(NewDataPtr));
+
+	// 更新总字节数
+	TotalBytesReceived = CurrentContentSize;
+
+	// 处理流式数据
+	ProcessStreamingData(NewData);
+}
+
+// 处理流式数据的函数
+void UHttpTool::ProcessStreamingData(const FString& NewData)
+{
+	// 累积到待处理数据
+	PendingData += NewData;
+
+	while (true)
+	{
+		int32 LineEnd;
+		if (!PendingData.FindChar('\n', LineEnd))
+		{
+			break; // 没有完整行，等待更多数据
+		}
+
+		FString Line = PendingData.Mid(0, LineEnd);
+		PendingData = PendingData.Mid(LineEnd + 1);
+
+		FString TrimmedLine = Line.TrimStartAndEnd();
+
+		// 关键：空行表示事件块结束
+		if (TrimmedLine.IsEmpty())
+		{
+			if (!CurrentEventBlock.IsEmpty())
+			{
+				ProcessEventBlock(CurrentEventBlock);
+				CurrentEventBlock.Empty();
+			}
+			continue;
+		}
+
+		// 累积到当前事件块（保留原始格式）
+		CurrentEventBlock += Line + TEXT("\n");
+	}
+}
+
+void UHttpTool::ProcessEventBlock(const FString& Block)
+{
+	// 解析event和data字段
+	FString EventType;
+	FString EventData;
+
+	TArray<FString> Lines;
+	Block.ParseIntoArray(Lines, TEXT("\n"), true);
+
+	for (const FString& Line : Lines)
+	{
+		if (Line.StartsWith(TEXT("event:")))
+		{
+			EventType = Line.Mid(6).TrimStartAndEnd();
+		}
+		else if (Line.StartsWith(TEXT("data:")))
+		{
+			EventData = Line.Mid(5).TrimStartAndEnd();
+		}
+	}
+
+	// 处理事件
+	if (!EventType.IsEmpty() && !EventData.IsEmpty())
+	{
+		// 跳过结束标记
+		if (EventData == "[DONE]") return;
+
+		// 解析JSON并提取内容
+		TSharedPtr<FJsonObject> JsonObject;
+		TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(EventData);
+
+		if (!FJsonSerializer::Deserialize(Reader, JsonObject) || !JsonObject.IsValid())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Failed to parse JSON: %s"), *EventData);
+			return;
+		}
+
+		// 根据事件类型处理
+		if (EventType == TEXT("content_block_delta"))
+		{
+			const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
+			if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
+			{
+				const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
+				FString DeltaType;
+				FString Text;
+
+				if (DeltaObject->TryGetStringField("type", DeltaType) &&
+					DeltaType == "text_delta" &&
+					DeltaObject->TryGetStringField("text", Text))
+				{
+					if (!Text.IsEmpty())
+					{
+						// 立即广播文本增量
+						OnStreamTextDelta.Broadcast(Text, false);
+						UE_LOG(LogTemp, Log, TEXT("Delta: %s"), *Text);
+					}
+				}
+			}
+		}
+		else if (EventType == TEXT("message_start"))
+		{
+			UE_LOG(LogTemp, Log, TEXT("Message Start: %s"), *EventData);
+		}
+		else if (EventType == TEXT("message_stop"))
+		{
+			// 消息结束
+			OnStreamTextDelta.Broadcast(TEXT(""), true);
+			UE_LOG(LogTemp, Log, TEXT("Message Stop"));
+		}
+	}
+}
+
+
+// 处理非流式响应
 void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful)
 {
 	if (bWasSuccessful && Response.IsValid())
 	{
-		FString ResponseContent = Response->GetContentAsString();
-		// 检查是否为流式响应
-		if (ResponseContent.Contains("event:") && ResponseContent.Contains("data:"))
+		// 处理可能残留的流式数据
+		if (bIsStreamingRequest)
 		{
-			// 处理流式响应
-			TArray<FString> Lines;
-			//字符串转换为数组
-			ResponseContent.ParseIntoArrayLines(Lines);
-
-			FString CurrentEvent;
-			FString CurrentData;
-			FString AccumulatedText;
-
-			for (const FString& Line : Lines)
+			const TArray<uint8>& Content = Response->GetContent();
+			if (Content.Num() > TotalBytesReceived)
 			{
-				//移除空白字符
-				FString TrimmedLine = Line.TrimStartAndEnd();
-
-				if (TrimmedLine.StartsWith("event:"))//是否字符串(xxx)开头
-				{
-					CurrentEvent = TrimmedLine.Mid(6).TrimStartAndEnd();
-				}
-				else if (TrimmedLine.StartsWith("data:"))
-				{
-					CurrentData = TrimmedLine.Mid(5).TrimStartAndEnd();
-
-					// 处理完整的事件数据对
-					if (!CurrentEvent.IsEmpty() && !CurrentData.IsEmpty())
-					{
-						FString DeltaType;
-						FString Text;
-
-						TSharedPtr<FJsonObject> JsonObject;
-						TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(CurrentData);
-
-						// 解析 JSON 数据反序列化
-						if (!FJsonSerializer::Deserialize(Reader, JsonObject) || !JsonObject.IsValid())
-						{
-							UE_LOG(LogTemp, Warning, TEXT("Failed to parse JSON: %s"), *CurrentData);
-						}
-
-						FString Type;
-						if (!JsonObject->TryGetStringField("type", Type))
-						{
-							return;
-						}
-						if (CurrentEvent == "content_block_delta" && Type == "content_block_delta")
-						{
-							// 安全地获取 delta 字段
-							const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-							if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
-							{
-								const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
-								// 检查 delta 类型并获取文本
-								if (DeltaObject->TryGetStringField("type", DeltaType) &&
-									DeltaType == "text_delta" &&
-									DeltaObject->TryGetStringField("text", Text))
-								{
-									if (!Text.IsEmpty())
-									{
-										AccumulatedText += Text;
-										OnStreamTextDelta.Broadcast(Text, true);
-										UE_LOG(LogTemp, Log, TEXT("--Stream text delta: %s"), *Text);
-									}
-								}
-							}
-						}
-						else if (CurrentEvent == "message_stop" && Type == "message_stop")
-						{
-							// 消息结束，广播最终结果
-							//OnHTTPResponses.Broadcast(AccumulatedText, true);
-							UE_LOG(LogTemp, Log, TEXT("------------------------Message completed: %s"), *AccumulatedText);
-							OnStreamTextDelta.Broadcast(Text, false);
-
-						}
-						else if (CurrentEvent == "message_start" && Type == "message_start")
-						{
-							// 可选：清空累积文本
-							AccumulatedText.Empty();
-						}
-						else if (CurrentEvent == "message_delta" && Type == "message_delta")
-						{
-							// 处理消息增量事件
-							const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-							if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
-							{
-								const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
-
-								FString StopReason;
-								if (DeltaObject->TryGetStringField("stop_reason", StopReason))
-								{
-									UE_LOG(LogTemp, Log, TEXT("Message stop reason: %s"), *StopReason);
-
-								}
-							}
-						}
-						else
-						{
-							UE_LOG(LogTemp, Verbose, TEXT("Unhandled event: %s, type: %s"), *CurrentEvent, *Type);
-						}
-					}
-					// 重置当前事件和数据
-					CurrentEvent.Empty();
-					CurrentData.Empty();
-				}
+				const uint8* DataPtr = Content.GetData() + TotalBytesReceived;
+				FString RemainingData = FString(UTF8_TO_TCHAR(DataPtr));
+				ProcessStreamingData(RemainingData);
 			}
+
+			// 确保处理最后一个不完整的块
+			if (!CurrentEventBlock.IsEmpty())
+			{
+				ProcessEventBlock(CurrentEventBlock);
+				CurrentEventBlock.Empty();
+			}
+
+			// 发送最终完成信号
+			OnStreamTextDelta.Broadcast(TEXT(""), true);
+			UE_LOG(LogTemp, Log, TEXT("Stream completed. Code: %d"), Response->GetResponseCode());
 		}
 		else
 		{
-			// 普通响应
-			OnHTTPResponses.Broadcast(ResponseContent, true);
+			// 非流式请求
+			FString ResponseContent = Response->GetContentAsString();
+			OnHTTPResponses.Broadcast(ResponseContent, false);
 		}
 	}
 	else
 	{
-		OnHTTPErrors.Broadcast(FString(TEXT("连接失败！！！")));
+		FString ErrorMsg;
+		if (Response.IsValid())
+		{
+			ErrorMsg = FString::Printf(TEXT("HTTP错误: %d - %s"),
+				Response->GetResponseCode(), *Response->GetContentAsString());
+		}
+		else
+		{
+			ErrorMsg = TEXT("无效的响应");
+		}
+		OnHTTPErrors.Broadcast(ErrorMsg);
+		UE_LOG(LogTemp, Error, TEXT("%s"), *ErrorMsg);
 	}
+
+	// 清理所有状态
+	CurrentRequest.Reset();
+	PendingData.Empty();
+	CurrentEventBlock.Empty();
+	TotalBytesReceived = 0;
+	bIsStreamingRequest = false;
 }
 
 
 
-
-FString UHttpTool::CastStringMsg(const FString& Msg)
-{
-	// 处理流式响应
-	TArray<FString> Lines;
-	//字符串转换为数组
-	Msg.ParseIntoArrayLines(Lines);
-
-	FString CurrentEvent;
-	FString CurrentData;
-	FString AccumulatedText;
-	FString MsgText;
-
-	for (const FString& Line : Lines)
-	{
-		//移除空白字符
-		FString TrimmedLine = Line.TrimStartAndEnd();
-
-		if (TrimmedLine.StartsWith("event:"))//是否字符串(xxx)开头
-		{
-			CurrentEvent = TrimmedLine.Mid(6).TrimStartAndEnd();
-		}
-		else if (TrimmedLine.StartsWith("data:"))
-		{
-			CurrentData = TrimmedLine.Mid(5).TrimStartAndEnd();
-
-			// 处理完整的事件数据对
-			if (!CurrentEvent.IsEmpty() && !CurrentData.IsEmpty())
-			{
-				FString DeltaType;
-				FString Text;
-
-				TSharedPtr<FJsonObject> JsonObject;
-				TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(CurrentData);
-
-				// 解析 JSON 数据反序列化
-				if (!FJsonSerializer::Deserialize(Reader, JsonObject) || !JsonObject.IsValid())
-				{
-					UE_LOG(LogTemp, Warning, TEXT("Failed to parse JSON: %s"), *CurrentData);
-				}
-
-				FString Type;
-				if (!JsonObject->TryGetStringField("type", Type))
-				{
-					return FString(TEXT("1、错误"));
-				}
-				if (CurrentEvent == "message_start" && Type == "message_start")
-				{
-					// 可选：清空累积文本
-					AccumulatedText.Empty();
-				}
-				else if (CurrentEvent == "content_block_delta" && Type == "content_block_delta")
-				{
-					// 安全地获取 delta 字段
-					const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-					if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
-					{
-						const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
-						// 检查 delta 类型并获取文本
-						if (DeltaObject->TryGetStringField("type", DeltaType) &&
-							DeltaType == "text_delta" &&
-							DeltaObject->TryGetStringField("text", Text))
-						{
-							if (!Text.IsEmpty())
-							{
-								AccumulatedText += Text;
-								MsgText = Text;
-								//OnStreamTextDelta.Broadcast(Text, true);
-								UE_LOG(LogTemp, Log, TEXT("--Stream text delta: %s"), *Text);
-							}
-						}
-					}
-				}
-				else if (CurrentEvent == "message_stop" && Type == "message_stop")
-				{
-					// 消息结束，广播最终结果
-					//OnHTTPResponses.Broadcast(AccumulatedText, true);
-					UE_LOG(LogTemp, Log, TEXT("------------------------Message completed: %s"), *AccumulatedText);
-					//OnStreamTextDelta.Broadcast(Text, false);
-
-				}
-
-				else if (CurrentEvent == "message_delta" && Type == "message_delta")
-				{
-					// 处理消息增量事件
-					const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-					if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
-					{
-						const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
-
-						FString StopReason;
-						if (DeltaObject->TryGetStringField("stop_reason", StopReason))
-						{
-							UE_LOG(LogTemp, Log, TEXT("Message stop reason: %s"), *StopReason);
-
-						}
-					}
-				}
-				else
-				{
-					UE_LOG(LogTemp, Verbose, TEXT("Unhandled event: %s, type: %s"), *CurrentEvent, *Type);
-				}
-			}
-			// 重置当前事件和数据
-			CurrentEvent.Empty();
-			CurrentData.Empty();
-		}
-	}
-	return FString();
-}
-
-
-
-
-
-////解析流式响应
-//FString UHttpTool::ParseStreamResponse(const FString& ResponseContent)
+//void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful)
 //{
-//	TArray<FString> Lines;
-//	//字符串转换为数组
-//	ResponseContent.ParseIntoArrayLines(Lines);
-//
-//	FString CurrentEvent;
-//	FString CurrentData;
-//	FString AccumulatedText;
-//	FString EveryText;
-//
-//	for (const FString& Line : Lines)
+//	if (bWasSuccessful && Response.IsValid())
 //	{
-//		//移除空白字符
-//		FString TrimmedLine = Line.TrimStartAndEnd();
+//		FString ResponseContent = Response->GetContentAsString();
 //
-//		if (TrimmedLine.StartsWith("event:"))//是否字符串(xxx)开头
-//		{
-//			CurrentEvent = TrimmedLine.Mid(6).TrimStartAndEnd();
-//		}
-//		else if (TrimmedLine.StartsWith("data:"))
-//		{
-//			CurrentData = TrimmedLine.Mid(5).TrimStartAndEnd();
+//		
 //
-//			// 处理完整的事件数据对
-//			if (!CurrentEvent.IsEmpty() && !CurrentData.IsEmpty())
+//		// 检查是否为流式响应
+//		if (ResponseContent.Contains("event:") && ResponseContent.Contains("data:"))
+//		{
+//			// 处理流式响应
+//			TArray<FString> Lines;
+//			//字符串转换为数组
+//			ResponseContent.ParseIntoArrayLines(Lines);
+//			for (const FString& Line : Lines)
 //			{
-//				EveryText =  ProcessEventData(CurrentEvent, CurrentData, AccumulatedText);
+//				UE_LOG(LogTemp, Log, TEXT("-- %s"), *Line);
 //			}
+//			//UE_LOG(LogTemp, Log, TEXT("-- %s"), *Lines);
 //
-//			// 重置当前事件和数据
-//			CurrentEvent.Empty();
-//			CurrentData.Empty();
+//			FString CurrentEvent;
+//			FString CurrentData;
+//			FString AccumulatedText;
+//
+//			for (const FString& Line : Lines)
+//			{
+//
+//				//移除空白字符
+//				FString TrimmedLine = Line.TrimStartAndEnd();
+//
+//				if (TrimmedLine.StartsWith("event:"))//是否字符串(xxx)开头
+//				{
+//					CurrentEvent = TrimmedLine.Mid(6).TrimStartAndEnd();
+//				}
+//				else if (TrimmedLine.StartsWith("data:"))
+//				{
+//					CurrentData = TrimmedLine.Mid(5).TrimStartAndEnd();
+//
+//					// 处理完整的事件数据对
+//					if (!CurrentEvent.IsEmpty() && !CurrentData.IsEmpty())
+//					{
+//						FString DeltaType;
+//						FString Text;
+//
+//						TSharedPtr<FJsonObject> JsonObject;
+//						TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(CurrentData);
+//
+//						// 解析 JSON 数据反序列化
+//						if (!FJsonSerializer::Deserialize(Reader, JsonObject) || !JsonObject.IsValid())
+//						{
+//							UE_LOG(LogTemp, Warning, TEXT("Failed to parse JSON: %s"), *CurrentData);
+//						}
+//
+//						FString Type;
+//						if (!JsonObject->TryGetStringField("type", Type))
+//						{
+//							return;
+//						}
+//						if (CurrentEvent == "content_block_delta" && Type == "content_block_delta")
+//						{
+//							// 安全地获取 delta 字段
+//							const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
+//							if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
+//							{
+//								const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
+//								// 检查 delta 类型并获取文本
+//								if (DeltaObject->TryGetStringField("type", DeltaType) &&
+//									DeltaType == "text_delta" &&
+//									DeltaObject->TryGetStringField("text", Text))
+//								{
+//									if (!Text.IsEmpty())
+//									{
+//										AccumulatedText += Text;
+//										OnStreamTextDelta.Broadcast(Text, true);
+//										UE_LOG(LogTemp, Log, TEXT("--Stream text delta: %s"), *Text);
+//									}
+//								}
+//							}
+//						}
+//						else if (CurrentEvent == "message_stop" && Type == "message_stop")
+//						{
+//							// 消息结束，广播最终结果
+//							//OnHTTPResponses.Broadcast(AccumulatedText, true);
+//							UE_LOG(LogTemp, Log, TEXT("------------------------Message completed: %s"), *AccumulatedText);
+//							OnStreamTextDelta.Broadcast(Text, false);
+//
+//						}
+//						else if (CurrentEvent == "message_start" && Type == "message_start")
+//						{
+//							// 可选：清空累积文本
+//							AccumulatedText.Empty();
+//						}
+//						else if (CurrentEvent == "message_delta" && Type == "message_delta")
+//						{
+//							// 处理消息增量事件
+//							const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
+//							if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
+//							{
+//								const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
+//
+//								FString StopReason;
+//								if (DeltaObject->TryGetStringField("stop_reason", StopReason))
+//								{
+//									UE_LOG(LogTemp, Log, TEXT("Message stop reason: %s"), *StopReason);
+//
+//								}
+//							}
+//						}
+//						else
+//						{
+//							UE_LOG(LogTemp, Verbose, TEXT("Unhandled event: %s, type: %s"), *CurrentEvent, *Type);
+//						}
+//					}
+//					// 重置当前事件和数据
+//					CurrentEvent.Empty();
+//					CurrentData.Empty();
+//				}
+//			}
+//		}
+//		else
+//		{
+//			// 普通响应
+//			OnHTTPResponses.Broadcast(ResponseContent, true);
 //		}
 //	}
-//
-//	//for (const FString& Line : Lines)
-//	//{
-//	//	//移除空白字符
-//	//	FString TrimmedLine = Line.TrimStartAndEnd();
-//	//
-//	//	if (TrimmedLine.StartsWith("event:"))//是否字符串(xxx)开头
-//	//	{
-//	//		CurrentEvent = TrimmedLine.Mid(6).TrimStartAndEnd();
-//	//	}
-//	//	else if (TrimmedLine.StartsWith("data:"))
-//	//	{
-//	//		CurrentData = TrimmedLine.Mid(5).TrimStartAndEnd();
-//	//
-//	//		// 处理完整的事件数据对
-//	//		if (!CurrentEvent.IsEmpty() && !CurrentData.IsEmpty())
-//	//		{
-//	//			ProcessEventData(CurrentEvent, CurrentData, AccumulatedText);
-//	//		}
-//	//
-//	//		// 重置当前事件和数据
-//	//		CurrentEvent.Empty();
-//	//		CurrentData.Empty();
-//	//	}
-//	//}
-//
-//	return EveryText;
-//
-//	// 如果有未处理的数据，最后广播一次
-//	/*if (!AccumulatedText.IsEmpty())
+//	else
 //	{
-//		OnHTTPResponses.Broadcast(AccumulatedText, true);
-//	}*/
+//		OnHTTPErrors.Broadcast(FString(TEXT("连接失败！！！")));
+//	}
 //}
 
 

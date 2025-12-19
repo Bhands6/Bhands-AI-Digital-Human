@@ -67,6 +67,9 @@ class HPSW_API UHttpTool : public UObject
 
 
 public:
+
+	
+
 	// HTTP/HTTPS 请求
 	UFUNCTION(BlueprintCallable, Category = "HTTPWebSocket_Bhnads")
 	void SendHTTPRequest(
@@ -78,8 +81,6 @@ public:
 		const FString& UseMessage,
 		bool Stream);
 
-	UFUNCTION(BlueprintCallable, Category = "HTTPWebSocket_Bhnads")
-	FString CastStringMsg(const FString& Msg);
 
 	//FString ParseStreamResponse(const FString& ResponseContent);
 	//FString ProcessEventData(const FString& EventType, const FString& JsonData, FString& AccumulatedText);
@@ -99,7 +100,24 @@ public:
 
 
 private:
+
+	int32 TotalBytesReceived = 0;  // 记录已接收的总字节数
+	bool bIsStreamingRequest = false; // 是否为流式请求
+	FString PendingData; // 用于累积未完成的流式数据
+	FString CurrentEventBlock;  // 新增：累积当前事件块
+	TSharedPtr<IHttpRequest> CurrentRequest; // 保存当前请求
+
+
+	FString AccumulatedData; // 用于累积流式数据
+
 	// HTTP 请求处理
 	void HandleHTTPResponse(FHttpRequestPtr Request,FHttpResponsePtr Response, bool bWasSuccessful);
+
+	void HandleHTTPProgress(FHttpRequestPtr Request, int32 BytesSent, int32 BytesReceived);
+
+	// SSE解析器
+	void ProcessStreamingData(const FString& NewData);
+
+	void ProcessEventBlock(const FString& Block); 
 
 };
