@@ -43,7 +43,6 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnHTTPResponses, const FString&, R
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHTTPErrors, const FString&, ErrorMessage);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnStreamTextDelta, const FString&, DeltaText, bool, IsStop);
 
-//DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnAIResponseReceived, const FString&, ResponseContent, bool, bSuccess);
 /**
  *
  */
@@ -67,9 +66,6 @@ class HPSW_API UHttpTool : public UObject
 
 
 public:
-
-	
-
 	// HTTP/HTTPS 请求
 	UFUNCTION(BlueprintCallable, Category = "HTTPWebSocket_Bhnads")
 	void SendHTTPRequest(
@@ -81,9 +77,6 @@ public:
 		const FString& UseMessage,
 		bool Stream);
 
-
-	//FString ParseStreamResponse(const FString& ResponseContent);
-	//FString ProcessEventData(const FString& EventType, const FString& JsonData, FString& AccumulatedText);
 
 
 	// 委托
@@ -106,8 +99,6 @@ private:
 	FString PendingData; // 用于累积未完成的流式数据
 	FString CurrentEventBlock;  // 新增：累积当前事件块
 	TSharedPtr<IHttpRequest> CurrentRequest; // 保存当前请求
-
-
 	FString AccumulatedData; // 用于累积流式数据
 
 	// HTTP 请求处理
@@ -115,9 +106,14 @@ private:
 
 	void HandleHTTPProgress(FHttpRequestPtr Request, int32 BytesSent, int32 BytesReceived);
 
+
 	// SSE解析器
 	void ProcessStreamingData(const FString& NewData);
 
 	void ProcessEventBlock(const FString& Block); 
+
+	//非流式提取文本
+	void ProcessNotStreamingData(FHttpResponsePtr Response);
+
 
 };

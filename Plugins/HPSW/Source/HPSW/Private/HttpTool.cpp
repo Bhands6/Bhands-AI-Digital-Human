@@ -89,7 +89,6 @@ void UHttpTool::SendHTTPRequest(
 	CurrentRequest = HttpRequest;
 
 	//绑定回调
-	//HttpRequest->OnProcessRequestComplete().BindUObject(this, &UHttpTool::HandleHTTPResponse);
 	if (Stream)
 	{
 		// 流式请求使用进度回调
@@ -249,7 +248,9 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 }
 
 
-// 处理非流式响应
+
+
+// 回调完成
 void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful)
 {
 	if (bWasSuccessful && Response.IsValid())
@@ -274,13 +275,13 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 
 			// 发送最终完成信号
 			OnStreamTextDelta.Broadcast(TEXT(""), true);
-			UE_LOG(LogTemp, Log, TEXT("Stream completed. Code: %d"), Response->GetResponseCode());
+			UE_LOG(LogTemp, Log, TEXT("------------Stream completed. Code: %d"), Response->GetResponseCode());
 		}
 		else
 		{
 			// 非流式请求
-			FString ResponseContent = Response->GetContentAsString();
-			OnHTTPResponses.Broadcast(ResponseContent, false);
+			ProcessNotStreamingData(Response);
+			UE_LOG(LogTemp, Log, TEXT("------------Stream completed. Code: %d"), Response->GetResponseCode());
 		}
 	}
 	else
@@ -288,7 +289,7 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 		FString ErrorMsg;
 		if (Response.IsValid())
 		{
-			ErrorMsg = FString::Printf(TEXT("HTTP错误: %d - %s"),
+			ErrorMsg = FString::Printf(TEXT("HTTP Error: %d - %s"),
 				Response->GetResponseCode(), *Response->GetContentAsString());
 		}
 		else
@@ -309,332 +310,111 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 }
 
 
+//非流式提取文本
+void UHttpTool::ProcessNotStreamingData(FHttpResponsePtr Response)
+{
+	if (!Response.IsValid()) return;
 
-//void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful)
-//{
-//	if (bWasSuccessful && Response.IsValid())
-//	{
-//		FString ResponseContent = Response->GetContentAsString();
-//
-//		
-//
-//		// 检查是否为流式响应
-//		if (ResponseContent.Contains("event:") && ResponseContent.Contains("data:"))
-//		{
-//			// 处理流式响应
-//			TArray<FString> Lines;
-//			//字符串转换为数组
-//			ResponseContent.ParseIntoArrayLines(Lines);
-//			for (const FString& Line : Lines)
-//			{
-//				UE_LOG(LogTemp, Log, TEXT("-- %s"), *Line);
-//			}
-//			//UE_LOG(LogTemp, Log, TEXT("-- %s"), *Lines);
-//
-//			FString CurrentEvent;
-//			FString CurrentData;
-//			FString AccumulatedText;
-//
-//			for (const FString& Line : Lines)
-//			{
-//
-//				//移除空白字符
-//				FString TrimmedLine = Line.TrimStartAndEnd();
-//
-//				if (TrimmedLine.StartsWith("event:"))//是否字符串(xxx)开头
-//				{
-//					CurrentEvent = TrimmedLine.Mid(6).TrimStartAndEnd();
-//				}
-//				else if (TrimmedLine.StartsWith("data:"))
-//				{
-//					CurrentData = TrimmedLine.Mid(5).TrimStartAndEnd();
-//
-//					// 处理完整的事件数据对
-//					if (!CurrentEvent.IsEmpty() && !CurrentData.IsEmpty())
-//					{
-//						FString DeltaType;
-//						FString Text;
-//
-//						TSharedPtr<FJsonObject> JsonObject;
-//						TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(CurrentData);
-//
-//						// 解析 JSON 数据反序列化
-//						if (!FJsonSerializer::Deserialize(Reader, JsonObject) || !JsonObject.IsValid())
-//						{
-//							UE_LOG(LogTemp, Warning, TEXT("Failed to parse JSON: %s"), *CurrentData);
-//						}
-//
-//						FString Type;
-//						if (!JsonObject->TryGetStringField("type", Type))
-//						{
-//							return;
-//						}
-//						if (CurrentEvent == "content_block_delta" && Type == "content_block_delta")
-//						{
-//							// 安全地获取 delta 字段
-//							const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-//							if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
-//							{
-//								const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
-//								// 检查 delta 类型并获取文本
-//								if (DeltaObject->TryGetStringField("type", DeltaType) &&
-//									DeltaType == "text_delta" &&
-//									DeltaObject->TryGetStringField("text", Text))
-//								{
-//									if (!Text.IsEmpty())
-//									{
-//										AccumulatedText += Text;
-//										OnStreamTextDelta.Broadcast(Text, true);
-//										UE_LOG(LogTemp, Log, TEXT("--Stream text delta: %s"), *Text);
-//									}
-//								}
-//							}
-//						}
-//						else if (CurrentEvent == "message_stop" && Type == "message_stop")
-//						{
-//							// 消息结束，广播最终结果
-//							//OnHTTPResponses.Broadcast(AccumulatedText, true);
-//							UE_LOG(LogTemp, Log, TEXT("------------------------Message completed: %s"), *AccumulatedText);
-//							OnStreamTextDelta.Broadcast(Text, false);
-//
-//						}
-//						else if (CurrentEvent == "message_start" && Type == "message_start")
-//						{
-//							// 可选：清空累积文本
-//							AccumulatedText.Empty();
-//						}
-//						else if (CurrentEvent == "message_delta" && Type == "message_delta")
-//						{
-//							// 处理消息增量事件
-//							const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-//							if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
-//							{
-//								const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
-//
-//								FString StopReason;
-//								if (DeltaObject->TryGetStringField("stop_reason", StopReason))
-//								{
-//									UE_LOG(LogTemp, Log, TEXT("Message stop reason: %s"), *StopReason);
-//
-//								}
-//							}
-//						}
-//						else
-//						{
-//							UE_LOG(LogTemp, Verbose, TEXT("Unhandled event: %s, type: %s"), *CurrentEvent, *Type);
-//						}
-//					}
-//					// 重置当前事件和数据
-//					CurrentEvent.Empty();
-//					CurrentData.Empty();
-//				}
-//			}
-//		}
-//		else
-//		{
-//			// 普通响应
-//			OnHTTPResponses.Broadcast(ResponseContent, true);
-//		}
-//	}
-//	else
-//	{
-//		OnHTTPErrors.Broadcast(FString(TEXT("连接失败！！！")));
-//	}
-//}
+	FString ResponseContent = Response->GetContentAsString();
 
 
-////处理事件数据
-//FString UHttpTool::ProcessEventData(const FString& EventType, const FString& JsonData, FString& AccumulatedText)
-//{
-//	//if (EventType == "content_block_delta")
-//	//{
-//	//	// 解析 JSON 数据
-//	//	TSharedPtr<FJsonObject> JsonObject;
-//	//	TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonData);
-//	//
-//	//	if (!FJsonSerializer::Deserialize(Reader, JsonObject) || !JsonObject.IsValid())
-//	//	{
-//	//		UE_LOG(LogTemp, Warning, TEXT("Failed to parse JSON: %s"), *JsonData);
-//	//		return;
-//	//	}
-//	//		FString Type;
-//	//		if (JsonObject->TryGetStringField("type", Type) && Type == "content_block_delta")
-//	//		{
-//	//			TSharedPtr<FJsonObject> DeltaObject;
-//	//			if (JsonObject->TryGetObjectField("delta", DeltaObject))
-//	//			{
-//	//				FString Text;
-//	//				if (DeltaObject->TryGetStringField("text", Text))
-//	//				{
-//	//					// 累积文本
-//	//					AccumulatedText += Text;
-//	//					// 实时广播当前累积的文本（用于实时显示）
-//	//					OnHTTPResponses.Broadcast(AccumulatedText, false);
-//	//				}
-//	//			}
-//	//		}
-//	//	
-//	//}
-//	//else if (EventType == "message_stop")
-//	//{
-//	//	// 消息结束，可以在这里处理最终结果
-//	//	// AccumulatedText 现在包含完整的回复
-//	//}
-//
-//	FString DeltaType;
-//	FString Text;
-//	FString EndText;
-//
-//	TSharedPtr<FJsonObject> JsonObject;
-//	TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonData);
-//
-//	// 解析 JSON 数据反序列化
-//	if (!FJsonSerializer::Deserialize(Reader, JsonObject) || !JsonObject.IsValid())
-//	{
-//		UE_LOG(LogTemp, Warning, TEXT("Failed to parse JSON: %s"), *JsonData);
-//		return  FString(TEXT("1、错误"));
-//	}
-//
-//	FString Type;
-//	if (!JsonObject->TryGetStringField("type", Type))
-//	{
-//		return FString(TEXT("2、错误"));
-//	}
-//
-//	//event:content_block_delta
-//    //data: { "type":"content_block_delta", "index" : 0, "delta" : {"type":"text_delta", "text" : "你好"} }
-//
-//	if (EventType == "content_block_delta" && Type == "content_block_delta")
-//	{
-//		// 安全地获取 delta 字段
-//		const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-//		if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
-//		{
-//			const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
-//
-//
-//			// 检查 delta 类型并获取文本
-//			if (DeltaObject->TryGetStringField("type", DeltaType) &&
-//				DeltaType == "text_delta" &&
-//				DeltaObject->TryGetStringField("text", Text))
-//			{
-//				if (!Text.IsEmpty())
-//				{
-//					AccumulatedText += Text;
-//					EndText = Text;
-//				
-//					// 实时广播增量文本
-//					//OnStreamTextDelta.Broadcast(AccumulatedText);
-//
-//					// 广播当前累积的完整文本
-//					//OnHTTPResponses.Broadcast(AccumulatedText, false);
-//
-//					//UE_LOG(LogTemp, Log, TEXT("Received text delta: %s"), *Text);
-//				}
-//			}
-//		}
-//	}
-//	else if (EventType == "message_stop" && Type == "message_stop")
-//	{
-//		// 消息结束，广播最终结果
-//		//OnHTTPResponses.Broadcast(AccumulatedText, true);
-//		UE_LOG(LogTemp, Log, TEXT("Message completed: %s"), *AccumulatedText);
-//	}
-//	else if (EventType == "message_start" && Type == "message_start")
-//	{
-//		// 消息开始，可以在这里初始化状态
-//		//UE_LOG(LogTemp, Log, TEXT("Message started"));
-//
-//		// 可选：清空累积文本
-//		 AccumulatedText.Empty();
-//	}
-//	else if (EventType == "content_block_start" && Type == "content_block_start")
-//	{
-//		//UE_LOG(LogTemp, Log, TEXT("Content block started"));
-//	}
-//	else if (EventType == "content_block_stop" && Type == "content_block_stop")
-//	{
-//		//UE_LOG(LogTemp, Log, TEXT("Content block stopped"));
-//	}
-//	else if (EventType == "message_delta" && Type == "message_delta")
-//	{
-//		// 处理消息增量事件
-//		const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-//		if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
-//		{
-//			const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
-//
-//			FString StopReason;
-//			if (DeltaObject->TryGetStringField("stop_reason", StopReason))
-//			{
-//				UE_LOG(LogTemp, Log, TEXT("Message stop reason: %s"), *StopReason);
-//			}
-//		}
-//	}
-//	else
-//	{
-//		UE_LOG(LogTemp, Verbose, TEXT("Unhandled event: %s, type: %s"), *EventType, *Type);
-//	}
-//
-//	return EndText;
-//
-//}
+	// 尝试解析为JSON
+	TSharedPtr<FJsonObject> JsonObject;
+	TSharedRef<TJsonReader<>> JsonReader = TJsonReaderFactory<>::Create(ResponseContent);
 
+	if (FJsonSerializer::Deserialize(JsonReader, JsonObject) && JsonObject.IsValid())
+	{
+		FString CleanText;
 
+		// 检查是否有content数组
+		const TArray<TSharedPtr<FJsonValue>>* ContentArray;
+		if (JsonObject->TryGetArrayField(TEXT("content"), ContentArray))
+		{
+			for (const TSharedPtr<FJsonValue>& ContentValue : *ContentArray)
+			{
+				const TSharedPtr<FJsonObject>* ContentObject;
+				if (ContentValue->TryGetObject(ContentObject))
+				{
+					FString Type;
+					FString Text;
 
-//void UHttpTool::SendChatRequest(const FString& UserMessage)
-//{
-//    FHttpModule& HttpModule = FHttpModule::Get();
-//    TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest = HttpModule.CreateRequest();
-//
-//    // 设置请求头
-//    HttpRequest->SetHeader("Content-Type", "application/json");
-//    HttpRequest->SetHeader("Authorization", "Bearer sk-ounbhvpiyodgqvsshrovmtsfapmeqvpqyebuxzlhjnuciqow"); // 替换为您的token
-//
-//    // 构建JSON请求体
-//    TSharedPtr<FJsonObject> RequestBodys = MakeShareable(new FJsonObject);
-//	RequestBodys->SetStringField("model", "deepseek-ai/DeepSeek-V3.1");
-//
-//    TArray<TSharedPtr<FJsonValue>> Messages;
-//    TSharedPtr<FJsonObject> Message = MakeShareable(new FJsonObject);
-//    Message->SetStringField("role", "user");
-//    Message->SetStringField("content", UserMessage);
-//    Messages.Add(MakeShareable(new FJsonValueObject(Message)));
-//
-//	RequestBodys->SetArrayField("messages", Messages);
-//	RequestBodys->SetNumberField("max_tokens", 8192);
-//
-//    // 序列化JSON
-//    FString OutputString;
-//    TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutputString);
-//    FJsonSerializer::Serialize(RequestBodys.ToSharedRef(), Writer);
-//
-//    // 设置请求参数
-//    HttpRequest->SetURL("https://api.siliconflow.cn/v1/messages");
-//    HttpRequest->SetVerb("POST");
-//    HttpRequest->SetContentAsString(OutputString);
-//    HttpRequest->OnProcessRequestComplete().BindUObject(this, &UHttpTool::OnHttpRequestCompletes);
-//
-//    // 发送请求
-//    HttpRequest->ProcessRequest();
-//}
-//
-//void UHttpTool::OnHttpRequestCompletes(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful)
-//{
-//    if (bWasSuccessful && Response.IsValid())
-//    {
-//        FString ResponseContent = Response->GetContentAsString();
-//        OnAIResponseReceived.Broadcast(ResponseContent, true);
-//    }
-//    else
-//    {
-//        OnAIResponseReceived.Broadcast("Request Failed", false);
-//    }
-//}
+					if ((*ContentObject)->TryGetStringField(TEXT("type"), Type) &&
+						(*ContentObject)->TryGetStringField(TEXT("text"), Text))
+					{
+						if (Type.Equals(TEXT("text"), ESearchCase::IgnoreCase))
+						{
+							// 清理文本内容
+							Text.TrimStartAndEndInline();
+							if (!Text.IsEmpty())
+							{
+								CleanText += Text + TEXT("\n");
+							}
+						}
+					}
+				}
+			}
+		}
+		CleanText.TrimEndInline();
+		UE_LOG(LogTemp, Log, TEXT("提取文本: %s"), *CleanText);
+		OnHTTPResponses.Broadcast(CleanText, true);
+		return;
+	}
+	OnHTTPResponses.Broadcast(ResponseContent, true);
+}
 
 
 
 /*
+void UHttpTool::SendChatRequest(const FString& UserMessage)
+{
+    FHttpModule& HttpModule = FHttpModule::Get();
+    TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest = HttpModule.CreateRequest();
+
+    // 设置请求头
+    HttpRequest->SetHeader("Content-Type", "application/json");
+    HttpRequest->SetHeader("Authorization", "Bearer sk-ounbhvpiyodgqvsshrovmtsfapmeqvpqyebuxzlhjnuciqow"); // 替换为您的token
+
+    // 构建JSON请求体
+    TSharedPtr<FJsonObject> RequestBodys = MakeShareable(new FJsonObject);
+	RequestBodys->SetStringField("model", "deepseek-ai/DeepSeek-V3.1");
+
+    TArray<TSharedPtr<FJsonValue>> Messages;
+    TSharedPtr<FJsonObject> Message = MakeShareable(new FJsonObject);
+    Message->SetStringField("role", "user");
+    Message->SetStringField("content", UserMessage);
+    Messages.Add(MakeShareable(new FJsonValueObject(Message)));
+
+	RequestBodys->SetArrayField("messages", Messages);
+	RequestBodys->SetNumberField("max_tokens", 8192);
+
+    // 序列化JSON
+    FString OutputString;
+    TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutputString);
+    FJsonSerializer::Serialize(RequestBodys.ToSharedRef(), Writer);
+
+    // 设置请求参数
+    HttpRequest->SetURL("https://api.siliconflow.cn/v1/messages");
+    HttpRequest->SetVerb("POST");
+    HttpRequest->SetContentAsString(OutputString);
+    HttpRequest->OnProcessRequestComplete().BindUObject(this, &UHttpTool::OnHttpRequestCompletes);
+
+    // 发送请求
+    HttpRequest->ProcessRequest();
+}
+
+void UHttpTool::OnHttpRequestCompletes(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful)
+{
+    if (bWasSuccessful && Response.IsValid())
+    {
+        FString ResponseContent = Response->GetContentAsString();
+        OnAIResponseReceived.Broadcast(ResponseContent, true);
+    }
+    else
+    {
+        OnAIResponseReceived.Broadcast("Request Failed", false);
+    }
+}
+
 Bhands
 
 这段代码定义了一个名为SendHttpPostRequest的函数，属于UHttpTool类。该函数的作用是发送一个HTTP POST请求，并将传入的JSON对象作为请求体发送到指定的URL。下面是对代码的逐步分解和详细解释：
