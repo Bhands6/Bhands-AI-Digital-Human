@@ -133,50 +133,36 @@ void UHttpTool::HandleHTTPProgress(FHttpRequestPtr Request, int32 BytesSent, int
 // 新增：处理缓冲数据的函数
 void UHttpTool::ProcessBufferedData()
 {
-	if (ByteBuffer.Num() == 0) return;
-
-	// 查找换行符来分割事件流
-	int32 LineEndIndex = -1;
-
-	// 查找第一个换行符的位置
-	for (int32 i = 0; i < ByteBuffer.Num(); i++)
+	// 按行处理缓冲区数据
+	while (ByteBuffer.Num() > 0)
 	{
-		if (ByteBuffer[i] == '\n')
+		// 查找换行符
+		int32 NewLineIndex = INDEX_NONE;
+		for (int32 i = 0; i < ByteBuffer.Num(); ++i)
 		{
-			LineEndIndex = i;
-			break;
+			if (ByteBuffer[i] == '\n')
+			{
+				NewLineIndex = i;
+				break;
+			}
 		}
-	}
 
-	// 如果没有找到完整的一行，等待更多数据
-	if (LineEndIndex == -1)
-	{
-		return;
-	}
+		// 如果没有找到完整行，等待更多数据
+		if (NewLineIndex == INDEX_NONE) break;
 
-	// 提取一行数据（包含换行符）
-	int32 LineLength = LineEndIndex + 1;
+		// 提取一行数据（包含换行符）
+		const int32 LineLength = NewLineIndex + 1;
 
-	// 将字节数据转换为UTF-8字符串
-	FString Line;
+		// 转换为字符串
+		FString Line;
+		FUTF8ToTCHAR Converter(reinterpret_cast<const ANSICHAR*>(ByteBuffer.GetData()), LineLength);
+		Line = FString(Converter.Length(), Converter.Get());
 
-	// 方法1：使用FUTF8ToTCHAR（推荐）
-	FUTF8ToTCHAR Convert((const ANSICHAR*)ByteBuffer.GetData(), LineLength);
-	Line = FString(Convert.Length(), Convert.Get());
+		// 移除已处理的数据
+		ByteBuffer.RemoveAt(0, LineLength);
 
-	// 或者方法2：直接构造FString
-	// Line = FString(LineLength, (ANSICHAR*)ByteBuffer.GetData());
-
-	// 移除已处理的数据
-	ByteBuffer.RemoveAt(0, LineLength);
-
-	// 处理这一行
-	ProcessStreamingLine(Line);
-
-	// 递归处理缓冲区中剩余的数据
-	if (ByteBuffer.Num() > 0)
-	{
-		ProcessBufferedData();
+		// 处理这一行
+		ProcessStreamingLine(Line);
 	}
 }
 
@@ -185,20 +171,16 @@ void UHttpTool::ProcessStreamingLine(const FString& Line)
 	// 累积到待处理数据
 	PendingData += Line;
 
-	while (true)
+	// 查找并处理完整的行
+	int32 LineEndIndex;
+	while (PendingData.FindChar('\n', LineEndIndex))
 	{
-		int32 LineEnd;
-		if (!PendingData.FindChar('\n', LineEnd))
-		{
-			break; // 没有完整行，等待更多数据
-		}
-
-		FString SingleLine = PendingData.Mid(0, LineEnd);
-		PendingData = PendingData.Mid(LineEnd + 1);
+		FString SingleLine = PendingData.Left(LineEndIndex);
+		PendingData = PendingData.Mid(LineEndIndex + 1);
 
 		FString TrimmedLine = SingleLine.TrimStartAndEnd();
 
-		// 关键：空行表示事件块结束
+		// 空行表示事件块结束
 		if (TrimmedLine.IsEmpty())
 		{
 			if (!CurrentEventBlock.IsEmpty())
@@ -206,11 +188,12 @@ void UHttpTool::ProcessStreamingLine(const FString& Line)
 				ProcessEventBlock(CurrentEventBlock);
 				CurrentEventBlock.Empty();
 			}
-			continue;
 		}
-
-		// 累积到当前事件块
-		CurrentEventBlock += SingleLine + TEXT("\n");
+		else
+		{
+			// 累积到当前事件块
+			CurrentEventBlock += SingleLine + TEXT("\n");
+		}
 	}
 }
 
@@ -259,7 +242,7 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 
 	TArray<FString> Lines;
 	//拆分放入数组中
-	Block.ParseIntoArray(Lines, TEXT("\n"), true);
+	Block.ParseIntoArrayLines(Lines, false); // 保留空行
 
 	for (const FString& Line : Lines)
 	{
@@ -270,11 +253,11 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		}
 		else if (Line.StartsWith(TEXT("data:")))
 		{
-			EventData = Line.Mid(5);
-
 			// 注意：这里不要TrimStartAndEnd()，因为JSON数据中可能有空格
 			// 只去掉开头的空格
+			EventData = Line.Mid(5);
 			EventData.TrimStartInline();
+			
 			// 记录原始数据用于调试
 			//UE_LOG(LogTemp, Log, TEXT("Raw EventData: %s"), *EventData);
 		}
@@ -297,7 +280,11 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		}
 
 		// 根据事件类型处理
-		if (EventType == TEXT("content_block_delta"))
+		if (EventType == TEXT("content_block_start"))
+		{
+			UE_LOG(LogTemp, Log, TEXT("----------------------------------Start----------------------------------"));
+		}
+		else if (EventType == TEXT("content_block_delta"))
 		{
 			const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
 			//尝试将名为delta的字段作为对象获取，否则返回false。
@@ -310,14 +297,12 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 				if (DeltaObject->TryGetStringField("type", DeltaType) &&
 					DeltaType == "text_delta" &&
 					DeltaObject->TryGetStringField("text", Text))
-					//UE_LOG(LogTemp, Log, TEXT("-----$$$-----: %s"), *Text);
 				{
 					if (!Text.IsEmpty())
 					{
 						AccumulatedData += Text;
 						// 立即广播文本增量
 						OnStreamTextDelta.Broadcast(Text, false);
-						//UE_LOG(LogTemp, Log, TEXT("Delta: %s"), *Text);
 					}
 				}
 			}
@@ -327,6 +312,10 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 			//  重置累积数据
 			AccumulatedData.Empty();
 			//UE_LOG(LogTemp, Log, TEXT("Message Start: %s"), *EventData);
+		}
+		else if (EventType == TEXT("content_block_stop"))
+		{
+			UE_LOG(LogTemp, Log, TEXT("----------------------------------End----------------------------------"));
 		}
 		else if (EventType == TEXT("message_stop"))
 		{
@@ -350,6 +339,17 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 // 回调完成
 void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful)
 {
+	// 清理状态
+	auto Cleanup = [this]()
+		{
+			CurrentRequest.Reset();
+			PendingData.Empty();
+			CurrentEventBlock.Empty();
+			AccumulatedData.Empty();
+			TotalBytesReceived = 0;
+			bIsStreamingRequest = false;
+		};
+
 	if (bWasSuccessful && Response.IsValid())
 	{
 		// 处理可能残留的流式数据
@@ -391,19 +391,14 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 		}
 		else
 		{
-			ErrorMsg = TEXT("无效的响应");
+			ErrorMsg = TEXT("Invalid response");
 		}
 		OnHTTPErrors.Broadcast(ErrorMsg);
 		UE_LOG(LogTemp, Error, TEXT("%s"), *ErrorMsg);
 	}
 
 	// 清理所有状态
-	CurrentRequest.Reset();
-	PendingData.Empty();
-	CurrentEventBlock.Empty();
-	AccumulatedData.Empty();
-	TotalBytesReceived = 0;
-	bIsStreamingRequest = false;
+	Cleanup();
 }
 
 
@@ -452,7 +447,7 @@ void UHttpTool::ProcessNotStreamingData(FHttpResponsePtr Response)
 			}
 		}
 		CleanText.TrimEndInline();
-		UE_LOG(LogTemp, Log, TEXT("提取文本: %s"), *CleanText);
+		UE_LOG(LogTemp, Log, TEXT("Extract text: %s"), *CleanText);
 		OnHTTPResponses.Broadcast(CleanText, true);
 		return;
 	}
