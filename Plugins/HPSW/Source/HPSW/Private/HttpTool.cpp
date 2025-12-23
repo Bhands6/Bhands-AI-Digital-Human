@@ -122,15 +122,99 @@ void UHttpTool::HandleHTTPProgress(FHttpRequestPtr Request, int32 BytesSent, int
 	const int32 NewSize = CurrentContentSize - TotalBytesReceived;
 	const uint8* NewDataPtr = Content.GetData() + TotalBytesReceived;
 
-	// 转换为FString（UTF8编码）
-	FString NewData = FString(UTF8_TO_TCHAR(NewDataPtr));
-
-	// 更新总字节数
+	// 将新数据添加到缓冲区
+	ByteBuffer.Append(NewDataPtr, NewSize);
 	TotalBytesReceived = CurrentContentSize;
 
-	// 处理流式数据
-	ProcessStreamingData(NewData);
+	// 处理缓冲区数据
+	ProcessBufferedData();
+
 }
+// 新增：处理缓冲数据的函数
+void UHttpTool::ProcessBufferedData()
+{
+	if (ByteBuffer.Num() == 0) return;
+
+	// 查找换行符来分割事件流
+	int32 LineEndIndex = -1;
+
+	// 查找第一个换行符的位置
+	for (int32 i = 0; i < ByteBuffer.Num(); i++)
+	{
+		if (ByteBuffer[i] == '\n')
+		{
+			LineEndIndex = i;
+			break;
+		}
+	}
+
+	// 如果没有找到完整的一行，等待更多数据
+	if (LineEndIndex == -1)
+	{
+		return;
+	}
+
+	// 提取一行数据（包含换行符）
+	int32 LineLength = LineEndIndex + 1;
+
+	// 将字节数据转换为UTF-8字符串
+	FString Line;
+
+	// 方法1：使用FUTF8ToTCHAR（推荐）
+	FUTF8ToTCHAR Convert((const ANSICHAR*)ByteBuffer.GetData(), LineLength);
+	Line = FString(Convert.Length(), Convert.Get());
+
+	// 或者方法2：直接构造FString
+	// Line = FString(LineLength, (ANSICHAR*)ByteBuffer.GetData());
+
+	// 移除已处理的数据
+	ByteBuffer.RemoveAt(0, LineLength);
+
+	// 处理这一行
+	ProcessStreamingLine(Line);
+
+	// 递归处理缓冲区中剩余的数据
+	if (ByteBuffer.Num() > 0)
+	{
+		ProcessBufferedData();
+	}
+}
+
+void UHttpTool::ProcessStreamingLine(const FString& Line)
+{
+	// 累积到待处理数据
+	PendingData += Line;
+
+	while (true)
+	{
+		int32 LineEnd;
+		if (!PendingData.FindChar('\n', LineEnd))
+		{
+			break; // 没有完整行，等待更多数据
+		}
+
+		FString SingleLine = PendingData.Mid(0, LineEnd);
+		PendingData = PendingData.Mid(LineEnd + 1);
+
+		FString TrimmedLine = SingleLine.TrimStartAndEnd();
+
+		// 关键：空行表示事件块结束
+		if (TrimmedLine.IsEmpty())
+		{
+			if (!CurrentEventBlock.IsEmpty())
+			{
+				ProcessEventBlock(CurrentEventBlock);
+				CurrentEventBlock.Empty();
+			}
+			continue;
+		}
+
+		// 累积到当前事件块
+		CurrentEventBlock += SingleLine + TEXT("\n");
+	}
+}
+
+
 
 // 处理流式数据的函数
 void UHttpTool::ProcessStreamingData(const FString& NewData)
@@ -174,17 +258,25 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 	FString EventData;
 
 	TArray<FString> Lines;
+	//拆分放入数组中
 	Block.ParseIntoArray(Lines, TEXT("\n"), true);
 
 	for (const FString& Line : Lines)
 	{
 		if (Line.StartsWith(TEXT("event:")))
 		{
+			//取第几个位置开始到结尾的内容
 			EventType = Line.Mid(6).TrimStartAndEnd();
 		}
 		else if (Line.StartsWith(TEXT("data:")))
 		{
-			EventData = Line.Mid(5).TrimStartAndEnd();
+			EventData = Line.Mid(5);
+
+			// 注意：这里不要TrimStartAndEnd()，因为JSON数据中可能有空格
+			// 只去掉开头的空格
+			EventData.TrimStartInline();
+			// 记录原始数据用于调试
+			//UE_LOG(LogTemp, Log, TEXT("Raw EventData: %s"), *EventData);
 		}
 	}
 
@@ -208,6 +300,7 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		if (EventType == TEXT("content_block_delta"))
 		{
 			const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
+			//尝试将名为delta的字段作为对象获取，否则返回false。
 			if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
 			{
 				const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
@@ -217,13 +310,14 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 				if (DeltaObject->TryGetStringField("type", DeltaType) &&
 					DeltaType == "text_delta" &&
 					DeltaObject->TryGetStringField("text", Text))
+					//UE_LOG(LogTemp, Log, TEXT("-----$$$-----: %s"), *Text);
 				{
 					if (!Text.IsEmpty())
 					{
 						AccumulatedData += Text;
 						// 立即广播文本增量
 						OnStreamTextDelta.Broadcast(Text, false);
-						UE_LOG(LogTemp, Log, TEXT("Delta: %s"), *Text);
+						//UE_LOG(LogTemp, Log, TEXT("Delta: %s"), *Text);
 					}
 				}
 			}
@@ -232,17 +326,20 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		{
 			//  重置累积数据
 			AccumulatedData.Empty();
-			UE_LOG(LogTemp, Log, TEXT("Message Start: %s"), *EventData);
+			//UE_LOG(LogTemp, Log, TEXT("Message Start: %s"), *EventData);
 		}
 		else if (EventType == TEXT("message_stop"))
 		{
 			// 消息结束
 			OnStreamTextDelta.Broadcast(TEXT(""), true);
-			UE_LOG(LogTemp, Log, TEXT("Message Stop"));
 			UE_LOG(LogTemp, Log, TEXT("-----All Message : %s"), *AccumulatedData);
 
 			//  清理
 			AccumulatedData.Empty();
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Failed to parse JSON: %s"), *EventData);
 		}
 	}
 }

@@ -51,20 +51,6 @@ class HPSW_API UHttpTool : public UObject
 {
 	GENERATED_BODY()
 
-	//正确响应代码
-   //public:
-   //    UFUNCTION(BlueprintCallable, Category = "AI")
-   //    void SendChatRequest(const FString& UserMessage);
-   //
-   //    UPROPERTY(BlueprintAssignable)
-   //    FOnAIResponseReceived OnAIResponseReceived;
-   //
-   //private:
-   //    void OnHttpRequestCompletes(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful);
-
-   //-----------------------------------------------------------------------------------------------------------------------
-
-
 public:
 	// HTTP/HTTPS 请求
 	UFUNCTION(BlueprintCallable, Category = "HTTPWebSocket_Bhnads")
@@ -76,7 +62,6 @@ public:
 		const FString& Role,
 		const FString& UseMessage,
 		bool Stream);
-
 
 
 	// 委托
@@ -94,18 +79,25 @@ public:
 
 private:
 
-	int32 TotalBytesReceived = 0;  // 记录已接收的总字节数
-	bool bIsStreamingRequest = false; // 是否为流式请求
-	FString PendingData; // 用于累积未完成的流式数据
-	FString CurrentEventBlock;  // 新增：累积当前事件块
-	TSharedPtr<IHttpRequest> CurrentRequest; // 保存当前请求
-	FString AccumulatedData; // 用于累积流式数据
+	TSharedPtr<IHttpRequest> CurrentRequest;		 // 保存当前请求
+	bool bIsStreamingRequest = false;				 // 是否为流式请求
+	int32 TotalBytesReceived = 0;					 // 记录已接收的总字节数
+	TArray<uint8> ByteBuffer;						 // 字节缓冲区
+	FString PendingData;							 // 用于累积未完成的流式数据
+	FString CurrentEventBlock;						 // 新增：累积当前事件块
+	FString AccumulatedData;						 // 用于累积流式数据
+
+
 
 	// HTTP 请求处理
 	void HandleHTTPResponse(FHttpRequestPtr Request,FHttpResponsePtr Response, bool bWasSuccessful);
 
 	void HandleHTTPProgress(FHttpRequestPtr Request, int32 BytesSent, int32 BytesReceived);
 
+	//处理文本解析不完整
+	void ProcessBufferedData();
+	void ProcessStreamingLine(const FString& Line);
+	
 
 	// SSE解析器
 	void ProcessStreamingData(const FString& NewData);
