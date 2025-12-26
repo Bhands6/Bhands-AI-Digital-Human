@@ -317,6 +317,10 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		{
 			UE_LOG(LogTemp, Log, TEXT("----------------------------------End----------------------------------"));
 		}
+		else if (EventType == TEXT("message_delta"))
+		{
+			UE_LOG(LogTemp, Log, TEXT("Message Delta: %s"), *EventData);
+		}
 		else if (EventType == TEXT("message_stop"))
 		{
 			// ÏûÏ¢½áÊø
@@ -386,8 +390,8 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 		FString ErrorMsg;
 		if (Response.IsValid())
 		{
-			ErrorMsg = FString::Printf(TEXT("HTTP Error: %d - %s"),
-				Response->GetResponseCode(), *Response->GetContentAsString());
+			//ErrorMsg = FString::Printf(TEXT("HTTP Error: %d - %s"),
+				//Response->GetResponseCode(), *Response->GetContentAsString());
 		}
 		else
 		{
