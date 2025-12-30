@@ -1,0 +1,12 @@
+/NOLOGO
+/errorReport:prompt
+/MACHINE:x64
+/SUBSYSTEM:WINDOWS
+/DEF
+/NAME:"UnrealEditor-RuntimeTextToSpeechEditor.dll"
+/IGNORE:4221
+/NODEFAULTLIB
+"D:\UE\ue5\Bhands_DeepSeek\Intermediate\Build\Win64\x64\Bhands_DeepSeekEditor\Development\UnrealEd\SharedPCH.UnrealEd.Project.ValApi.Cpp20.h.obj"
+"D:\UE\ue5\Bhands_DeepSeek\Plugins\Runtime Text To Speech TTS 5.4\RuntimeT45f2d5078f7aV6\Intermediate\Build\Win64\x64\UnrealEditor\Development\RuntimeTextToSpeechEditor\Module.RuntimeTextToSpeechEditor.cpp.obj"
+"D:\UE\ue5\Bhands_DeepSeek\Plugins\Runtime Text To Speech TTS 5.4\RuntimeT45f2d5078f7aV6\Intermediate\Build\Win64\x64\UnrealEditor\Development\RuntimeTextToSpeechEditor\Default.rc2.res"
+/OUT:"D:\UE\ue5\Bhands_DeepSeek\Plugins\Runtime Text To Speech TTS 5.4\RuntimeT45f2d5078f7aV6\Intermediate\Build\Win64\x64\UnrealEditor\Development\RuntimeTextToSpeechEditor\UnrealEditor-RuntimeTextToSpeechEditor.lib"

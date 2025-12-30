@@ -1,0 +1,14 @@
+{
+	"RemapUnityFiles": 
+	{
+		"Module.RuntimeTextToSpeechEditor.cpp.obj": [
+			"RuntimeTextToSpeechEditor.init.gen.cpp.obj",
+			"RuntimeTTSModelFactory.gen.cpp.obj",
+			"RuntimeTTSSettings.gen.cpp.obj",
+			"RuntimeTextToSpeechSettingsDetails.cpp.obj",
+			"RuntimeTTSEditorModule.cpp.obj",
+			"RuntimeTTSModelDownloader.cpp.obj",
+			"RuntimeTTSModelFactory.cpp.obj"
+		]
+	}
+}

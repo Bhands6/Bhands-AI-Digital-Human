@@ -1,0 +1,8 @@
+{
+	"OutputFiles": [
+		"../../../arm64/UnrealGame/Shipping/RuntimeTextToSpeech/Module.RuntimeTextToSpeech.cpp.o",
+		"../../../arm64/UnrealGame/Shipping/RuntimeTextToSpeech/Module.RuntimeTextToSpeech.cpp.o",
+		"../../../x64/UnrealGame/Shipping/RuntimeTextToSpeech/Module.RuntimeTextToSpeech.cpp.o",
+		"../../../x64/UnrealGame/Shipping/RuntimeTextToSpeech/Module.RuntimeTextToSpeech.cpp.o"
+	]
+}

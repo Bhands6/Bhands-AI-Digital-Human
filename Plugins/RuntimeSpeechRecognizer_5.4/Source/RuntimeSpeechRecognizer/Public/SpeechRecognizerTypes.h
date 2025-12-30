@@ -432,15 +432,15 @@ RUNTIMESPEECHRECOGNIZER_API inline FString GetModelDownloadBaseUrl(ESpeechRecogn
 	case ESpeechRecognizerModelSize::Large_V3_Q5_0:
 	case ESpeechRecognizerModelSize::Large_V3_Turbo:
 	case ESpeechRecognizerModelSize::Large_V3_Turbo_Q5_0:
-		return TEXT("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/");
+		return TEXT("https://huggingface.co/ggerganov/whisper.cpp/tree/main");
 	case ESpeechRecognizerModelSize::Distil_Small:
-		return TEXT("https://huggingface.co/distil-whisper/distil-small.en/resolve/main/");
+		return TEXT("https://huggingface.co/distil-whisper/distil-small.en/tree/main/");
 	case ESpeechRecognizerModelSize::Distil_Medium:
-		return TEXT("https://huggingface.co/distil-whisper/distil-medium.en/resolve/main/");
+		return TEXT("https://huggingface.co/distil-whisper/distil-medium.en/tree/main/");
 	case ESpeechRecognizerModelSize::Distil_Large_V2:
-		return TEXT("https://huggingface.co/distil-whisper/distil-large-v2/resolve/main/");
+		return TEXT("https://huggingface.co/distil-whisper/distil-large-v2/tree/main/");
 	case ESpeechRecognizerModelSize::Distil_Large_V3:
-		return TEXT("https://huggingface.co/distil-whisper/distil-large-v3-ggml/resolve/main/");
+		return TEXT("https://huggingface.co/distil-whisper/distil-large-v3-ggml/tree/main/");
 	default:
 		return TEXT("");
 	}

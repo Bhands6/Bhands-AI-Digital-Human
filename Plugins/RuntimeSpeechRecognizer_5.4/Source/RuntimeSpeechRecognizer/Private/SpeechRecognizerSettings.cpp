@@ -19,7 +19,8 @@ USpeechRecognizerSettings::USpeechRecognizerSettings()
 	: ModelSize(ESpeechRecognizerModelSize::Tiny)
   , ModelLanguage(ESpeechRecognizerModelLanguage::EnglishOnly)
 #if WITH_EDITORONLY_DATA
-  , ModelDownloadBaseUrl(TEXT("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"))
+  , ModelDownloadBaseUrl(TEXT("https://huggingface.co/ggerganov/whisper.cpp/tree/main"))
+	//https://huggingface.co/ggerganov/whisper.cpp/resolve/main/
 #endif
 {
 }

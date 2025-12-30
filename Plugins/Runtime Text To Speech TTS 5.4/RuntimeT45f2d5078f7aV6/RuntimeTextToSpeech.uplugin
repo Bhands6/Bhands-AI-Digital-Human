@@ -1,0 +1,42 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Runtime Text To Speech",
+	"Description": "Runtime Text To Speech is a plugin that enables real-time, offline, and cross-platform text-to-speech synthesis.",
+	"Category": "",
+	"CreatedBy": "Georgy Treshchev",
+	"CreatedByURL": "https://georgy.dev/",
+	"DocsURL": "https://docs.georgy.dev/runtime-text-to-speech/overview",
+	"MarketplaceURL": "",
+	"SupportURL": "https://georgy.dev/",
+	"EngineVersion": "5.4.0",
+	"CanContainContent": true,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "RuntimeTextToSpeech",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [
+				"Win64",
+				"Linux",
+				"LinuxArm64",
+				"Mac",
+				"Android",
+				"IOS"
+			]
+		},
+		{
+			"Name": "RuntimeTextToSpeechEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [
+				"Win64",
+				"Linux",
+				"LinuxArm64",
+				"Mac"
+			]
+		}
+	]
+}

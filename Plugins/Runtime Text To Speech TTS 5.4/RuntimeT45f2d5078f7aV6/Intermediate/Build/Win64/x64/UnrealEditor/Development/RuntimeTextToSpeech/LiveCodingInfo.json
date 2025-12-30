@@ -1,0 +1,18 @@
+{
+	"RemapUnityFiles": 
+	{
+		"Module.RuntimeTextToSpeech.cpp.obj": [
+			"RuntimeTextToSpeech.gen.cpp.obj",
+			"RuntimeTextToSpeech.init.gen.cpp.obj",
+			"RuntimeTTSLanguageData.gen.cpp.obj",
+			"RuntimeTTSLibrary.gen.cpp.obj",
+			"RuntimeTTSModel.gen.cpp.obj",
+			"RuntimeTTSTypes.gen.cpp.obj",
+			"RuntimeTextToSpeech.cpp.obj",
+			"RuntimeTTSLanguageData.cpp.obj",
+			"RuntimeTTSLibrary.cpp.obj",
+			"RuntimeTTSModel.cpp.obj",
+			"RuntimeTTSModule.cpp.obj"
+		]
+	}
+}
