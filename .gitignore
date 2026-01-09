@@ -7,6 +7,8 @@
 /Saved/
 Plugins/*/Binaries/
 Plugins/*/Intermediate/
+Plugins/*/RuntimeT45f2d5078f7aV6/Binaries/
+Plugins/*/RuntimeT45f2d5078f7aV6/Intermediate/
 /Script/
 /DerivedDataCache/
 /Conentent/Developers/
@@ -21,3 +23,8 @@ Plugins/*/Intermediate/
 *.pdb
 *.DS_Store
 GameConfig.txt
+
+
+Plugins/Runtime Text To Speech TTS 5.4/RuntimeT45f2d5078f7aV6/Content/VoiceModels/
+Plugins/RuntimeSpeechRecognizer_5.4/Content/LanguageModels/
+Plugins/RuntimeSpeechRecognizer_5.4/Content/ggml-base.bin
