@@ -1,8 +1,0 @@
-{
-	"BuildId": "33043543",
-	"Modules": 
-	{
-		"RuntimeTextToSpeech": "UnrealEditor-RuntimeTextToSpeech.dll",
-		"RuntimeTextToSpeechEditor": "UnrealEditor-RuntimeTextToSpeechEditor.dll"
-	}
-}
