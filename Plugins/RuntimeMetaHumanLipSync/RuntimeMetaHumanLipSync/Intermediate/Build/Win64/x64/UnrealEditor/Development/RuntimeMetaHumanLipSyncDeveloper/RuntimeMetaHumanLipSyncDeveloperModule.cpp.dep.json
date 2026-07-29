@@ -1,0 +1,13 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\source\\runtimemetahumanlipsyncdeveloper\\private\\runtimemetahumanlipsyncdevelopermodule.cpp",
+        "ProvidedModule": "",
+        "PCH": "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\intermediate\\build\\win64\\x64\\icc_ai_digitaleditor\\development\\unrealed\\sharedpch.unrealed.project.valapi.cpp20.h.pch",
+        "Includes": [
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\runtimemetahumanlipsyncdeveloper\\definitions.runtimemetahumanlipsyncdeveloper.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}

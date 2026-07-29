@@ -1,0 +1,6 @@
+Content/ggml-tiny.bin filter=lfs diff=lfs merge=lfs -text
+Content/ggml-base.bin filter=lfs diff=lfs merge=lfs -text
+Content/LanguageModels/LanguageModel.uasset filter=lfs diff=lfs merge=lfs -text
+
+
+

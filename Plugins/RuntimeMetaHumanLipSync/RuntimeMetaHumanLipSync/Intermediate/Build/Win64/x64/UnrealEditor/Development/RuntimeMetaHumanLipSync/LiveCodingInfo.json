@@ -1,0 +1,21 @@
+{
+	"RemapUnityFiles": 
+	{
+		"Module.RuntimeMetaHumanLipSync.cpp.obj": [
+			"BlendRealisticMetaHumanLipSyncAnimNode.gen.cpp.obj",
+			"BlendRuntimeMetaHumanLaughter.gen.cpp.obj",
+			"BlendRuntimeMetaHumanLipSync.gen.cpp.obj",
+			"RealisticMetaHumanLipSyncGenerator.gen.cpp.obj",
+			"RealisticMetaHumanLipSyncModel.gen.cpp.obj",
+			"RuntimeMetaHumanLipSync.init.gen.cpp.obj",
+			"RuntimeVisemeGenerator.gen.cpp.obj",
+			"BlendRealisticMetaHumanLipSyncAnimNode.cpp.obj",
+			"BlendRuntimeMetaHumanLaughter.cpp.obj",
+			"BlendRuntimeMetaHumanLipSync.cpp.obj",
+			"RealisticMetaHumanLipSyncGenerator.cpp.obj",
+			"RealisticMetaHumanLipSyncModel.cpp.obj",
+			"RuntimeMetaHumanLipSyncModule.cpp.obj",
+			"RuntimeVisemeGenerator.cpp.obj"
+		]
+	}
+}

@@ -1,0 +1,24 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\source\\runtimemetahumanlipsync\\private\\runtimevisemegenerator.cpp",
+        "ProvidedModule": "",
+        "PCH": "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\intermediate\\build\\win64\\x64\\icc_ai_digitaleditor\\development\\unrealed\\sharedpch.unrealed.project.valapi.cpp20.h.pch",
+        "Includes": [
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\runtimemetahumanlipsync\\definitions.runtimemetahumanlipsync.h",
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\source\\runtimemetahumanlipsync\\public\\runtimevisemegenerator.h",
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\source\\runtimemetahumanlipsync\\public\\ilipsyncprocessor.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\signalprocessing\\public\\dsp\\fftalgorithm.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\signalprocessing\\public\\samplebuffer.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\signalprocessing\\public\\dsp\\floatarraymath.h",
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\intermediate\\build\\win64\\unrealeditor\\inc\\runtimemetahumanlipsync\\uht\\runtimevisemegenerator.generated.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\core\\public\\misc\\engineversioncomparison.h",
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\source\\runtimemetahumanlipsync\\public\\runtimemetahumanlipsyncmodule.h",
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\source\\runtimemetahumanlipsync\\public\\realisticmetahumanlipsyncmodel.h",
+            "e:\\unreal projects\\barco-icc-ai-digital-human\\icc_ai_digital\\plugins\\runtimemetahumanlipsync\\intermediate\\build\\win64\\unrealeditor\\inc\\runtimemetahumanlipsync\\uht\\realisticmetahumanlipsyncmodel.generated.h",
+            "e:\\progarm files\\ue_5.4\\engine\\source\\runtime\\signalprocessing\\public\\dsp\\audiofft.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}

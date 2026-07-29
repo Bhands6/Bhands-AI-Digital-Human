@@ -1,0 +1,8 @@
+{
+	"RemapUnityFiles": 
+	{
+		"Module.RuntimeMetaHumanLipSyncEditor.cpp.obj": [
+			"RuntimeMetaHumanLipSyncEditorModule.cpp.obj"
+		]
+	}
+}

@@ -1,0 +1,13 @@
+/NOLOGO
+/errorReport:prompt
+/MACHINE:x64
+/SUBSYSTEM:WINDOWS
+/DEF
+/NAME:"UnrealEditor-RuntimeMetaHumanLipSync.dll"
+/IGNORE:4221
+/NODEFAULTLIB
+"E:\Unreal Projects\barco-icc-ai-digital-human\icc_ai_digital\Intermediate\Build\Win64\x64\icc_ai_digitalEditor\Development\UnrealEd\SharedPCH.UnrealEd.Project.ValApi.Cpp20.h.obj"
+"E:\Unreal Projects\barco-icc-ai-digital-human\icc_ai_digital\Plugins\RuntimeMetaHumanLipSync\Intermediate\Build\Win64\x64\UnrealEditor\Development\RuntimeMetaHumanLipSync\Module.RuntimeMetaHumanLipSync.cpp.obj"
+"E:\Unreal Projects\barco-icc-ai-digital-human\icc_ai_digital\Plugins\RuntimeMetaHumanLipSync\Intermediate\Build\Win64\x64\UnrealEditor\Development\RuntimeMetaHumanLipSync\RealisticMetaHumanLipSyncGenerator.cpp.obj"
+"E:\Unreal Projects\barco-icc-ai-digital-human\icc_ai_digital\Plugins\RuntimeMetaHumanLipSync\Intermediate\Build\Win64\x64\UnrealEditor\Development\RuntimeMetaHumanLipSync\Default.rc2.res"
+/OUT:"E:\Unreal Projects\barco-icc-ai-digital-human\icc_ai_digital\Plugins\RuntimeMetaHumanLipSync\Intermediate\Build\Win64\x64\UnrealEditor\Development\RuntimeMetaHumanLipSync\UnrealEditor-RuntimeMetaHumanLipSync.lib"
