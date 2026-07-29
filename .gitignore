@@ -1,4 +1,4 @@
-.vs/
+﻿.vs/
 *.vsconfig
 /JSON/
 /Binaries/
@@ -11,7 +11,7 @@ Plugins/*/RuntimeT45f2d5078f7aV6/Binaries/
 Plugins/*/RuntimeT45f2d5078f7aV6/Intermediate/
 /Script/
 /DerivedDataCache/
-/Conentent/Developers/
+/Content/StarterBundle/
 /Platforms/
 *.xcodeproj
 *.sln

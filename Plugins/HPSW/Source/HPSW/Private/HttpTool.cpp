@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "HttpTool.h"
@@ -19,16 +19,16 @@ void UHttpTool::SendHTTPRequest(
 	const FString& UseMessage, 
 	bool Stream)
 {
-	// ´´½¨ HTTP ÇëÇó
+	// åˆ›å»º HTTP è¯·æ±‚
 	TSharedRef<IHttpRequest> HttpRequest = FHttpModule::Get().CreateRequest();
 
-	// ÉèÖÃÇëÇóÍ·
+	// è®¾ç½®è¯·æ±‚å¤´
 	for (const auto& Header : Headers)
 	{
 		HttpRequest->SetHeader(Header.Key, Header.Value);
 	}
 
-	// ÉèÖÃÇëÇó·½·¨
+	// è®¾ç½®è¯·æ±‚æ–¹æ³•
 	FString Verb;
 	switch (RequestType)
 	{
@@ -50,7 +50,7 @@ void UHttpTool::SendHTTPRequest(
 	}
 	HttpRequest->SetVerb(Verb);
 	HttpRequest->SetURL(URL);
-	//´´½¨Json
+	//åˆ›å»ºJson
 	TSharedPtr<FJsonObject> RequestBody = MakeShareable(new FJsonObject);
 	RequestBody->SetStringField("model", Model);
 
@@ -70,73 +70,73 @@ void UHttpTool::SendHTTPRequest(
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutputString);
 	FJsonSerializer::Serialize(RequestBody.ToSharedRef(), Writer);
 
-	// ÉèÖÃÄÚÈİ
+	// è®¾ç½®å†…å®¹
 	if (!OutputString.IsEmpty() && (RequestType == ERequestType::POST || RequestType == ERequestType::PUT))
 	{
 		HttpRequest->SetContentAsString(OutputString);
 
-		// Èç¹ûÃ»ÓĞÉèÖÃ Content-Type£¬Ä¬ÈÏÊ¹ÓÃ application/json
+		// å¦‚æœæ²¡æœ‰è®¾ç½® Content-Typeï¼Œé»˜è®¤ä½¿ç”¨ application/json
 		if (!Headers.Contains("Content-Type"))
 		{
 			HttpRequest->SetHeader("Content-Type", "application/json");
 		}
 	}
-	// ÖØÖÃ×´Ì¬
+	// é‡ç½®çŠ¶æ€
 	bIsStreamingRequest = Stream;
 	TotalBytesReceived = 0;
 	PendingData.Empty();
 	CurrentEventBlock.Empty();
 	CurrentRequest = HttpRequest;
 
-	//°ó¶¨»Øµ÷
+	//ç»‘å®šå›è°ƒ
 	if (Stream)
 	{
-		// Á÷Ê½ÇëÇóÊ¹ÓÃ½ø¶È»Øµ÷
+		// æµå¼è¯·æ±‚ä½¿ç”¨è¿›åº¦å›è°ƒ
 		HttpRequest->OnRequestProgress().BindUObject(this, &UHttpTool::HandleHTTPProgress);
 	}
-	// ×ÜÊÇ°ó¶¨Íê³É»Øµ÷
+	// æ€»æ˜¯ç»‘å®šå®Œæˆå›è°ƒ
 	HttpRequest->OnProcessRequestComplete().BindUObject(this, &UHttpTool::HandleHTTPResponse);
 
-	//·¢ËÍÇëÇó
+	//å‘é€è¯·æ±‚
 	HttpRequest->ProcessRequest();
 }
 
 
 
-// ĞÂÔö½ø¶È´¦Àíº¯Êı
+// æ–°å¢è¿›åº¦å¤„ç†å‡½æ•°
 void UHttpTool::HandleHTTPProgress(FHttpRequestPtr Request, int32 BytesSent, int32 BytesReceived)
 {
 	if (!Request.IsValid() || !bIsStreamingRequest) return;
-	// ´ÓÇëÇó»ñÈ¡ÏìÓ¦
+	// ä»è¯·æ±‚è·å–å“åº”
 	FHttpResponsePtr Response = Request->GetResponse();
 	if (!Response.IsValid()) return;
 
-	// Ö»´¦ÀíÁ÷Ê½ÏìÓ¦
+	// åªå¤„ç†æµå¼å“åº”
 	const TArray<uint8>& Content = Response->GetContent();
 	const int32 CurrentContentSize = Content.Num();
 
-	// Èç¹ûÃ»ÓĞĞÂÊı¾İ£¬·µ»Ø
+	// å¦‚æœæ²¡æœ‰æ–°æ•°æ®ï¼Œè¿”å›
 	if (CurrentContentSize <= TotalBytesReceived) return;
 
-	// ÌáÈ¡ĞÂÊı¾İ¿é
+	// æå–æ–°æ•°æ®å—
 	const int32 NewSize = CurrentContentSize - TotalBytesReceived;
 	const uint8* NewDataPtr = Content.GetData() + TotalBytesReceived;
 
-	// ½«ĞÂÊı¾İÌí¼Óµ½»º³åÇø
+	// å°†æ–°æ•°æ®æ·»åŠ åˆ°ç¼“å†²åŒº
 	ByteBuffer.Append(NewDataPtr, NewSize);
 	TotalBytesReceived = CurrentContentSize;
 
-	// ´¦Àí»º³åÇøÊı¾İ
+	// å¤„ç†ç¼“å†²åŒºæ•°æ®
 	ProcessBufferedData();
 
 }
-// ĞÂÔö£º´¦Àí»º³åÊı¾İµÄº¯Êı
+// æ–°å¢ï¼šå¤„ç†ç¼“å†²æ•°æ®çš„å‡½æ•°
 void UHttpTool::ProcessBufferedData()
 {
-	// °´ĞĞ´¦Àí»º³åÇøÊı¾İ
+	// æŒ‰è¡Œå¤„ç†ç¼“å†²åŒºæ•°æ®
 	while (ByteBuffer.Num() > 0)
 	{
-		// ²éÕÒ»»ĞĞ·û
+		// æŸ¥æ‰¾æ¢è¡Œç¬¦
 		int32 NewLineIndex = INDEX_NONE;
 		for (int32 i = 0; i < ByteBuffer.Num(); ++i)
 		{
@@ -147,31 +147,31 @@ void UHttpTool::ProcessBufferedData()
 			}
 		}
 
-		// Èç¹ûÃ»ÓĞÕÒµ½ÍêÕûĞĞ£¬µÈ´ı¸ü¶àÊı¾İ
+		// å¦‚æœæ²¡æœ‰æ‰¾åˆ°å®Œæ•´è¡Œï¼Œç­‰å¾…æ›´å¤šæ•°æ®
 		if (NewLineIndex == INDEX_NONE) break;
 
-		// ÌáÈ¡Ò»ĞĞÊı¾İ£¨°üº¬»»ĞĞ·û£©
+		// æå–ä¸€è¡Œæ•°æ®ï¼ˆåŒ…å«æ¢è¡Œç¬¦ï¼‰
 		const int32 LineLength = NewLineIndex + 1;
 
-		// ×ª»»Îª×Ö·û´®
+		// è½¬æ¢ä¸ºå­—ç¬¦ä¸²
 		FString Line;
 		FUTF8ToTCHAR Converter(reinterpret_cast<const ANSICHAR*>(ByteBuffer.GetData()), LineLength);
 		Line = FString(Converter.Length(), Converter.Get());
 
-		// ÒÆ³ıÒÑ´¦ÀíµÄÊı¾İ
+		// ç§»é™¤å·²å¤„ç†çš„æ•°æ®
 		ByteBuffer.RemoveAt(0, LineLength);
 
-		// ´¦ÀíÕâÒ»ĞĞ
+		// å¤„ç†è¿™ä¸€è¡Œ
 		ProcessStreamingLine(Line);
 	}
 }
 
 void UHttpTool::ProcessStreamingLine(const FString& Line)
 {
-	// ÀÛ»ıµ½´ı´¦ÀíÊı¾İ
+	// ç´¯ç§¯åˆ°å¾…å¤„ç†æ•°æ®
 	PendingData += Line;
 
-	// ²éÕÒ²¢´¦ÀíÍêÕûµÄĞĞ
+	// æŸ¥æ‰¾å¹¶å¤„ç†å®Œæ•´çš„è¡Œ
 	int32 LineEndIndex;
 	while (PendingData.FindChar('\n', LineEndIndex))
 	{
@@ -180,7 +180,7 @@ void UHttpTool::ProcessStreamingLine(const FString& Line)
 
 		FString TrimmedLine = SingleLine.TrimStartAndEnd();
 
-		// ¿ÕĞĞ±íÊ¾ÊÂ¼ş¿é½áÊø
+		// ç©ºè¡Œè¡¨ç¤ºäº‹ä»¶å—ç»“æŸ
 		if (TrimmedLine.IsEmpty())
 		{
 			if (!CurrentEventBlock.IsEmpty())
@@ -191,7 +191,7 @@ void UHttpTool::ProcessStreamingLine(const FString& Line)
 		}
 		else
 		{
-			// ÀÛ»ıµ½µ±Ç°ÊÂ¼ş¿é
+			// ç´¯ç§¯åˆ°å½“å‰äº‹ä»¶å—
 			CurrentEventBlock += SingleLine + TEXT("\n");
 		}
 	}
@@ -199,10 +199,10 @@ void UHttpTool::ProcessStreamingLine(const FString& Line)
 
 
 
-// ´¦ÀíÁ÷Ê½Êı¾İµÄº¯Êı
+// å¤„ç†æµå¼æ•°æ®çš„å‡½æ•°
 void UHttpTool::ProcessStreamingData(const FString& NewData)
 {
-	// ÀÛ»ıµ½´ı´¦ÀíÊı¾İ
+	// ç´¯ç§¯åˆ°å¾…å¤„ç†æ•°æ®
 	PendingData += NewData;
 
 	while (true)
@@ -210,7 +210,7 @@ void UHttpTool::ProcessStreamingData(const FString& NewData)
 		int32 LineEnd;
 		if (!PendingData.FindChar('\n', LineEnd))
 		{
-			break; // Ã»ÓĞÍêÕûĞĞ£¬µÈ´ı¸ü¶àÊı¾İ
+			break; // æ²¡æœ‰å®Œæ•´è¡Œï¼Œç­‰å¾…æ›´å¤šæ•°æ®
 		}
 
 		FString Line = PendingData.Mid(0, LineEnd);
@@ -218,7 +218,7 @@ void UHttpTool::ProcessStreamingData(const FString& NewData)
 
 		FString TrimmedLine = Line.TrimStartAndEnd();
 
-		// ¹Ø¼ü£º¿ÕĞĞ±íÊ¾ÊÂ¼ş¿é½áÊø
+		// å…³é”®ï¼šç©ºè¡Œè¡¨ç¤ºäº‹ä»¶å—ç»“æŸ
 		if (TrimmedLine.IsEmpty())
 		{
 			if (!CurrentEventBlock.IsEmpty())
@@ -229,47 +229,47 @@ void UHttpTool::ProcessStreamingData(const FString& NewData)
 			continue;
 		}
 
-		// ÀÛ»ıµ½µ±Ç°ÊÂ¼ş¿é£¨±£ÁôÔ­Ê¼¸ñÊ½£©
+		// ç´¯ç§¯åˆ°å½“å‰äº‹ä»¶å—ï¼ˆä¿ç•™åŸå§‹æ ¼å¼ï¼‰
 		CurrentEventBlock += Line + TEXT("\n");
 	}
 }
 
 void UHttpTool::ProcessEventBlock(const FString& Block)
 {
-	// ½âÎöeventºÍdata×Ö¶Î
+	// è§£æeventå’Œdataå­—æ®µ
 	FString EventType;
 	FString EventData;
 
 	TArray<FString> Lines;
-	//²ğ·Ö·ÅÈëÊı×éÖĞ
-	Block.ParseIntoArrayLines(Lines, false); // ±£Áô¿ÕĞĞ
+	//æ‹†åˆ†æ”¾å…¥æ•°ç»„ä¸­
+	Block.ParseIntoArrayLines(Lines, false); // ä¿ç•™ç©ºè¡Œ
 
 	for (const FString& Line : Lines)
 	{
 		if (Line.StartsWith(TEXT("event:")))
 		{
-			//È¡µÚ¼¸¸öÎ»ÖÃ¿ªÊ¼µ½½áÎ²µÄÄÚÈİ
+			//å–ç¬¬å‡ ä¸ªä½ç½®å¼€å§‹åˆ°ç»“å°¾çš„å†…å®¹
 			EventType = Line.Mid(6).TrimStartAndEnd();
 		}
 		else if (Line.StartsWith(TEXT("data:")))
 		{
-			// ×¢Òâ£ºÕâÀï²»ÒªTrimStartAndEnd()£¬ÒòÎªJSONÊı¾İÖĞ¿ÉÄÜÓĞ¿Õ¸ñ
-			// Ö»È¥µô¿ªÍ·µÄ¿Õ¸ñ
+			// æ³¨æ„ï¼šè¿™é‡Œä¸è¦TrimStartAndEnd()ï¼Œå› ä¸ºJSONæ•°æ®ä¸­å¯èƒ½æœ‰ç©ºæ ¼
+			// åªå»æ‰å¼€å¤´çš„ç©ºæ ¼
 			EventData = Line.Mid(5);
 			EventData.TrimStartInline();
 			
-			// ¼ÇÂ¼Ô­Ê¼Êı¾İÓÃÓÚµ÷ÊÔ
+			// è®°å½•åŸå§‹æ•°æ®ç”¨äºè°ƒè¯•
 			//UE_LOG(LogTemp, Log, TEXT("Raw EventData: %s"), *EventData);
 		}
 	}
 
-	// ´¦ÀíÊÂ¼ş
+	// å¤„ç†äº‹ä»¶
 	if (!EventType.IsEmpty() && !EventData.IsEmpty())
 	{
-		// Ìø¹ı½áÊø±ê¼Ç
+		// è·³è¿‡ç»“æŸæ ‡è®°
 		if (EventData == "[DONE]") return;
 
-		// ½âÎöJSON²¢ÌáÈ¡ÄÚÈİ
+		// è§£æJSONå¹¶æå–å†…å®¹
 		TSharedPtr<FJsonObject> JsonObject;
 		TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(EventData);
 
@@ -279,7 +279,7 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 			return;
 		}
 
-		// ¸ù¾İÊÂ¼şÀàĞÍ´¦Àí
+		// æ ¹æ®äº‹ä»¶ç±»å‹å¤„ç†
 		if (EventType == TEXT("content_block_start"))
 		{
 			UE_LOG(LogTemp, Log, TEXT("----------------------------------Start----------------------------------"));
@@ -287,7 +287,7 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		else if (EventType == TEXT("content_block_delta"))
 		{
 			const TSharedPtr<FJsonObject>* DeltaObjectPtr = nullptr;
-			//³¢ÊÔ½«ÃûÎªdeltaµÄ×Ö¶Î×÷Îª¶ÔÏó»ñÈ¡£¬·ñÔò·µ»Øfalse¡£
+			//å°è¯•å°†åä¸ºdeltaçš„å­—æ®µä½œä¸ºå¯¹è±¡è·å–ï¼Œå¦åˆ™è¿”å›falseã€‚
 			if (JsonObject->TryGetObjectField("delta", DeltaObjectPtr) && DeltaObjectPtr != nullptr)
 			{
 				const TSharedPtr<FJsonObject>& DeltaObject = *DeltaObjectPtr;
@@ -301,7 +301,7 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 					if (!Text.IsEmpty())
 					{
 						AccumulatedData += Text;
-						// Á¢¼´¹ã²¥ÎÄ±¾ÔöÁ¿
+						// ç«‹å³å¹¿æ’­æ–‡æœ¬å¢é‡
 						OnStreamTextDelta.Broadcast(Text, false);
 					}
 				}
@@ -309,7 +309,7 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		}
 		else if (EventType == TEXT("message_start"))
 		{
-			//  ÖØÖÃÀÛ»ıÊı¾İ
+			//  é‡ç½®ç´¯ç§¯æ•°æ®
 			AccumulatedData.Empty();
 			//UE_LOG(LogTemp, Log, TEXT("Message Start: %s"), *EventData);
 		}
@@ -323,11 +323,11 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 		}
 		else if (EventType == TEXT("message_stop"))
 		{
-			// ÏûÏ¢½áÊø
+			// æ¶ˆæ¯ç»“æŸ
 			OnStreamTextDelta.Broadcast(TEXT(""), true);
 			UE_LOG(LogTemp, Log, TEXT("-----All Message : %s"), *AccumulatedData);
 
-			//  ÇåÀí
+			//  æ¸…ç†
 			AccumulatedData.Empty();
 		}
 		else
@@ -340,10 +340,10 @@ void UHttpTool::ProcessEventBlock(const FString& Block)
 
 
 
-// »Øµ÷Íê³É
+// å›è°ƒå®Œæˆ
 void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWasSuccessful)
 {
-	// ÇåÀí×´Ì¬
+	// æ¸…ç†çŠ¶æ€
 	auto Cleanup = [this]()
 		{
 			CurrentRequest.Reset();
@@ -356,7 +356,7 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 
 	if (bWasSuccessful && Response.IsValid())
 	{
-		// ´¦Àí¿ÉÄÜ²ĞÁôµÄÁ÷Ê½Êı¾İ
+		// å¤„ç†å¯èƒ½æ®‹ç•™çš„æµå¼æ•°æ®
 		if (bIsStreamingRequest)
 		{
 			const TArray<uint8>& Content = Response->GetContent();
@@ -367,20 +367,20 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 				ProcessStreamingData(RemainingData);
 			}
 
-			// È·±£´¦Àí×îºóÒ»¸ö²»ÍêÕûµÄ¿é
+			// ç¡®ä¿å¤„ç†æœ€åä¸€ä¸ªä¸å®Œæ•´çš„å—
 			if (!CurrentEventBlock.IsEmpty())
 			{
 				ProcessEventBlock(CurrentEventBlock);
 				CurrentEventBlock.Empty();
 			}
 
-			// ·¢ËÍ×îÖÕÍê³ÉĞÅºÅ
+			// å‘é€æœ€ç»ˆå®Œæˆä¿¡å·
 			OnStreamTextDelta.Broadcast(TEXT(""), true);
 			UE_LOG(LogTemp, Log, TEXT("------------Stream completed. Code: %d"), Response->GetResponseCode());
 		}
 		else
 		{
-			// ·ÇÁ÷Ê½ÇëÇó
+			// éæµå¼è¯·æ±‚
 			ProcessNotStreamingData(Response);
 			UE_LOG(LogTemp, Log, TEXT("------------Stream completed. Code: %d"), Response->GetResponseCode());
 		}
@@ -401,12 +401,12 @@ void UHttpTool::HandleHTTPResponse(FHttpRequestPtr Request, FHttpResponsePtr Res
 		UE_LOG(LogTemp, Error, TEXT("%s"), *ErrorMsg);
 	}
 
-	// ÇåÀíËùÓĞ×´Ì¬
+	// æ¸…ç†æ‰€æœ‰çŠ¶æ€
 	Cleanup();
 }
 
 
-//·ÇÁ÷Ê½ÌáÈ¡ÎÄ±¾
+//éæµå¼æå–æ–‡æœ¬
 void UHttpTool::ProcessNotStreamingData(FHttpResponsePtr Response)
 {
 	if (!Response.IsValid()) return;
@@ -414,7 +414,7 @@ void UHttpTool::ProcessNotStreamingData(FHttpResponsePtr Response)
 	FString ResponseContent = Response->GetContentAsString();
 
 
-	// ³¢ÊÔ½âÎöÎªJSON
+	// å°è¯•è§£æä¸ºJSON
 	TSharedPtr<FJsonObject> JsonObject;
 	TSharedRef<TJsonReader<>> JsonReader = TJsonReaderFactory<>::Create(ResponseContent);
 
@@ -422,7 +422,7 @@ void UHttpTool::ProcessNotStreamingData(FHttpResponsePtr Response)
 	{
 		FString CleanText;
 
-		// ¼ì²éÊÇ·ñÓĞcontentÊı×é
+		// æ£€æŸ¥æ˜¯å¦æœ‰contentæ•°ç»„
 		const TArray<TSharedPtr<FJsonValue>>* ContentArray;
 		if (JsonObject->TryGetArrayField(TEXT("content"), ContentArray))
 		{
@@ -439,7 +439,7 @@ void UHttpTool::ProcessNotStreamingData(FHttpResponsePtr Response)
 					{
 						if (Type.Equals(TEXT("text"), ESearchCase::IgnoreCase))
 						{
-							// ÇåÀíÎÄ±¾ÄÚÈİ
+							// æ¸…ç†æ–‡æœ¬å†…å®¹
 							Text.TrimStartAndEndInline();
 							if (!Text.IsEmpty())
 							{
@@ -460,17 +460,102 @@ void UHttpTool::ProcessNotStreamingData(FHttpResponsePtr Response)
 
 
 
+/**
+ *                        d*##$.                  
+ *  zP"""""$e.           $"    $o                                                      $               $                           $
+ * 4$       '$          $"      $                                                      $$              $$                         $
+ * '$        '$        J$       $F               $$$$$$$$$$$$$$$$$$$$$$$     $$$$$$$$$$$$$$$$$$$$$                    $          $$$$$$$$$$$$$$$$$$
+ *  'b        $k       $>       $                $                     $     $                   $      $             $         $         $
+ *   $k        $r     J$       d$                $   $$$$$$$$$$$$$$$   $     $    $$$$$$$$$$$$   $       $  $$$$$$$$$$$$$$$$   $     $$$$$$$$$$$$$$
+ *   '$         $     $"       $~                $   $             $   $              $$                 $            $              $    $ 
+ *    '$        "$   '$E       $                 $   $             $   $             $  $     $          $      $$    $              $    $
+ *     $         $L   $"      $F ...             $   $             $   $            $   $$   $           $      $$    $              $    $
+ *      $.       4B   $      $$$*"""*b           $   $             $   $               $  $$          $  $            $          $$$$$$$$$$$$$$$$$$
+ *      '$        $.  $$     $$      $F          $   $$$$$$$$$$$$$$$   $             $    $  $         $ $         $  $                   $
+ *       "$       R$  $F     $"      $           $                     $         $      $  $   $$$     $ $          $ $                   $
+ *        ^$.      $$"     z$      u$$$$e        $$$$$$$$$$$$$$$$$$$$$$$             $$$  $$          $    $ $$$$$$$$$$$$$$$$             $
+ *         #$b             $E.dW@e$"    ?$
+ *          #$           .o$$# d$$$$c    ?F
+ *           $      .d$$#" . zo$>   #$r .uF
+ *           $L .u$*"      $&$$$k   .$$d$$F
+ *            $$"            ""^"$$$P"$P9$
+ *           JP              .o$$$$u:$P $$
+ *           $          ..ue$"      ""  $"
+ *          d$          $F              $
+ *          $$     ....udE             4B
+ *           #$    """"` $r            @$
+ *            ^$L        '$            $F
+ *              RN        4N           $
+ *               *$b                  d$
+ *                $$k                 $F
+ *                 $$b                $F
+ *                  $""               $F
+ *                  '$                $
+ *                   $L               $
+ *                   '$               $
+ *                    $               $
+ */
+
+
+
+
+
+
+
+ /**
+  *                        d*##$.                                  
+  *  zP"""""$e.           $"    $o                                                                                                                   $
+  * 4$       '$          $"      $                                                                                                                    $$
+  * '$        '$        J$       $F                     $$$$$$$$$$$$$$$$$$$        $$$$$$$    $   $$$$$$$       $$$$$$$$$$$$$$$$$$$$$$$     $$$$$$$$$$$$$$$$$$$$$
+  *  'b        $k       $>       $                             $                      $       $      $          $                     $     $                   $
+  *   $k        $r     J$       d$                             $                      $    $  $      $          $   $$$$$$$$$$$$$$$   $     $    $$$$$$$$$$$$   $
+  *   '$         $     $"       $~                             $$                     $    $  $      $          $   $             $   $              $$
+  *    '$        "$   '$E       $                              $ $                    $    $  $      $          $   $             $   $             $  $     $
+  *     $         $L   $"      $F ...                          $  $                $$$$$$$ $  $   $$$$$$$       $   $             $   $            $   $$   $
+  *      $.       4B   $      $$$*"""*b                        $   $                  $       $      $          $   $             $   $               $  $$
+  *      '$        $.  $$     $$      $F                       $    $                 $       $      $          $   $             $   $             $    $  $
+  *       "$       R$  $F     $"      $                        $                      $      $       $          $   $$$$$$$$$$$$$$$   $           $     $ $   $
+  *        $k      ?$ u*     dF      .$                        $                      $     $        $          $                     $         $      $  $     $$$
+  *        ^$.      $$"     z$      u$$$$e                     $                   $$$$$$$ $      $$$$$$$       $$$$$$$$$$$$$$$$$$$$$$$             $$$  $$   
+  *         #$b             $E.dW@e$"    ?$
+  *          #$           .o$$# d$$$$c    ?F
+  *           $      .d$$#" . zo$>   #$r .uF
+  *           $L .u$*"      $&$$$k   .$$d$$F
+  *            $$"            ""^"$$$P"$P9$
+  *           JP              .o$$$$u:$P $$
+  *           $          ..ue$"      ""  $"
+  *          d$          $F              $
+  *          $$     ....udE             4B
+  *           #$    """"` $r            @$
+  *            ^$L        '$            $F
+  *              RN        4N           $
+  *               *$b                  d$
+  *                $$k                 $F
+  *                 $$b                $F
+  *                  $""               $F
+  *                  '$                $
+  *                   $L               $
+  *                   '$               $
+  *                    $               $
+  */
+
+
+/*
+*/
+
+ 
+
 /*
 void UHttpTool::SendChatRequest(const FString& UserMessage)
 {
     FHttpModule& HttpModule = FHttpModule::Get();
     TSharedRef<IHttpRequest, ESPMode::ThreadSafe> HttpRequest = HttpModule.CreateRequest();
 
-    // ÉèÖÃÇëÇóÍ·
+    // è®¾ç½®è¯·æ±‚å¤´
     HttpRequest->SetHeader("Content-Type", "application/json");
-    HttpRequest->SetHeader("Authorization", "Bearer sk-ounbhvpiyodgqvsshrovmtsfapmeqvpqyebuxzlhjnuciqow"); // Ìæ»»ÎªÄúµÄtoken
+    HttpRequest->SetHeader("Authorization", "Bearer sk-ounbhvpiyodgqvsshrovmtsfapmeqvpqyebuxzlhjnuciqow"); // æ›¿æ¢ä¸ºæ‚¨çš„token
 
-    // ¹¹½¨JSONÇëÇóÌå
+    // æ„å»ºJSONè¯·æ±‚ä½“
     TSharedPtr<FJsonObject> RequestBodys = MakeShareable(new FJsonObject);
 	RequestBodys->SetStringField("model", "deepseek-ai/DeepSeek-V3.1");
 
@@ -483,18 +568,18 @@ void UHttpTool::SendChatRequest(const FString& UserMessage)
 	RequestBodys->SetArrayField("messages", Messages);
 	RequestBodys->SetNumberField("max_tokens", 8192);
 
-    // ĞòÁĞ»¯JSON
+    // åºåˆ—åŒ–JSON
     FString OutputString;
     TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutputString);
     FJsonSerializer::Serialize(RequestBodys.ToSharedRef(), Writer);
 
-    // ÉèÖÃÇëÇó²ÎÊı
+    // è®¾ç½®è¯·æ±‚å‚æ•°
     HttpRequest->SetURL("https://api.siliconflow.cn/v1/messages");
     HttpRequest->SetVerb("POST");
     HttpRequest->SetContentAsString(OutputString);
     HttpRequest->OnProcessRequestComplete().BindUObject(this, &UHttpTool::OnHttpRequestCompletes);
 
-    // ·¢ËÍÇëÇó
+    // å‘é€è¯·æ±‚
     HttpRequest->ProcessRequest();
 }
 
@@ -513,45 +598,48 @@ void UHttpTool::OnHttpRequestCompletes(FHttpRequestPtr Request, FHttpResponsePtr
 
 Bhands
 
-Õâ¶Î´úÂë¶¨ÒåÁËÒ»¸öÃûÎªSendHttpPostRequestµÄº¯Êı£¬ÊôÓÚUHttpToolÀà¡£¸Ãº¯ÊıµÄ×÷ÓÃÊÇ·¢ËÍÒ»¸öHTTP POSTÇëÇó£¬²¢½«´«ÈëµÄJSON¶ÔÏó×÷ÎªÇëÇóÌå·¢ËÍµ½Ö¸¶¨µÄURL¡£ÏÂÃæÊÇ¶Ô´úÂëµÄÖğ²½·Ö½âºÍÏêÏ¸½âÊÍ£º
+è¿™æ®µä»£ç å®šä¹‰äº†ä¸€ä¸ªåä¸ºSendHttpPostRequestçš„å‡½æ•°ï¼Œå±äºUHttpToolç±»ã€‚è¯¥å‡½æ•°çš„ä½œç”¨æ˜¯å‘é€ä¸€ä¸ªHTTP POSTè¯·æ±‚ï¼Œå¹¶å°†ä¼ å…¥çš„JSONå¯¹è±¡ä½œä¸ºè¯·æ±‚ä½“å‘é€åˆ°æŒ‡å®šçš„URLã€‚ä¸‹é¢æ˜¯å¯¹ä»£ç çš„é€æ­¥åˆ†è§£å’Œè¯¦ç»†è§£é‡Šï¼š
 
 void UHttpTool::SendHttpPostRequest(const FString& Url, TSharedPtr<fjsonobject> JsonObject):
 
-ÕâÊÇº¯ÊıµÄÉùÃ÷²¿·Ö¡£ËüÖ¸¶¨º¯Êı·µ»ØÀàĞÍÎªvoid£¬º¯ÊıÃûÎªSendHttpPostRequest£¬½ÓÊÜÁ½¸ö²ÎÊı£ºÒ»¸öÊÇ±íÊ¾ÇëÇóURLµÄFStringÀàĞÍ³£Á¿ÒıÓÃUrl£¬ÁíÒ»¸öÊÇÒª·¢ËÍµÄJSON¶ÔÏóµÄÖÇÄÜÖ¸ÕëTSharedPtr<fjsonobject>¡£
+è¿™æ˜¯å‡½æ•°çš„å£°æ˜éƒ¨åˆ†ã€‚å®ƒæŒ‡å®šå‡½æ•°è¿”å›ç±»å‹ä¸ºvoidï¼Œå‡½æ•°åä¸ºSendHttpPostRequestï¼Œæ¥å—ä¸¤ä¸ªå‚æ•°ï¼šä¸€ä¸ªæ˜¯è¡¨ç¤ºè¯·æ±‚URLçš„FStringç±»å‹å¸¸é‡å¼•ç”¨Urlï¼Œå¦ä¸€ä¸ªæ˜¯è¦å‘é€çš„JSONå¯¹è±¡çš„æ™ºèƒ½æŒ‡é’ˆTSharedPtr<fjsonobject>ã€‚
 FHttpModule&amp; HttpModule = FHttpModule::Get();:
 
-ÕâĞĞ´úÂë»ñÈ¡ÁËFHttpModuleµÄµ¥ÀıÊµÀı£¬Õâ¸öÄ£¿éÓÃÓÚ´¦ÀíHTTPÇëÇó¡£Í¨¹ıFHttpModule::Get()»ñÈ¡µÄÊµÀı±»ÒıÓÃÎªHttpModule£¬ÓÃÓÚ½ÓÏÂÀ´´´½¨ÇëÇó¡£
+è¿™è¡Œä»£ç è·å–äº†FHttpModuleçš„å•ä¾‹å®ä¾‹ï¼Œè¿™ä¸ªæ¨¡å—ç”¨äºå¤„ç†HTTPè¯·æ±‚ã€‚é€šè¿‡FHttpModule::Get()è·å–çš„å®ä¾‹è¢«å¼•ç”¨ä¸ºHttpModuleï¼Œç”¨äºæ¥ä¸‹æ¥åˆ›å»ºè¯·æ±‚ã€‚
 TSharedRef<ihttprequest, espmode::threadsafe=""> Request = HttpModule.CreateRequest();:
 
-´´½¨Ò»¸öIHttpRequest½Ó¿ÚµÄ¹²ÏíÒıÓÃRequest£¬Õâ¸öÇëÇó¶ÔÏó½«ÓÃÓÚ¹¹½¨ºÍ·¢ËÍHTTPÇëÇó¡£ESPMode::ThreadSafe±íÊ¾Õâ¸öÇëÇó¶ÔÏóÊÇÏß³Ì°²È«µÄ£¬ÊÊÓÃÓÚ¶àÏß³Ì»·¾³ÖĞµÄHTTPÇëÇó´¦Àí¡£
+åˆ›å»ºä¸€ä¸ªIHttpRequestæ¥å£çš„å…±äº«å¼•ç”¨Requestï¼Œè¿™ä¸ªè¯·æ±‚å¯¹è±¡å°†ç”¨äºæ„å»ºå’Œå‘é€HTTPè¯·æ±‚ã€‚ESPMode::ThreadSafeè¡¨ç¤ºè¿™ä¸ªè¯·æ±‚å¯¹è±¡æ˜¯çº¿ç¨‹å®‰å…¨çš„ï¼Œé€‚ç”¨äºå¤šçº¿ç¨‹ç¯å¢ƒä¸­çš„HTTPè¯·æ±‚å¤„ç†ã€‚
 Request-&gt;SetURL(Url);:
 
-ÉèÖÃHTTPÇëÇóµÄÄ¿±êURL£¬´Óº¯Êı²ÎÊıUrl»ñÈ¡¡£
+è®¾ç½®HTTPè¯·æ±‚çš„ç›®æ ‡URLï¼Œä»å‡½æ•°å‚æ•°Urlè·å–ã€‚
 Request-&gt;SetVerb(TEXT("POST"));:
 
-ÉèÖÃÇëÇóµÄ·½·¨ÎªPOST£¬ÕâÊÇÓÃÓÚÏò·şÎñÆ÷·¢ËÍÊı¾İµÄ±ê×¼HTTP·½·¨¡£
+è®¾ç½®è¯·æ±‚çš„æ–¹æ³•ä¸ºPOSTï¼Œè¿™æ˜¯ç”¨äºå‘æœåŠ¡å™¨å‘é€æ•°æ®çš„æ ‡å‡†HTTPæ–¹æ³•ã€‚
 Request-&gt;SetHeader(TEXT("Content-Type"), TEXT("application/json"));:
 
-ÉèÖÃÇëÇóÍ·Content-TypeÎªapplication/json£¬±íÊ¾ÇëÇóÌåµÄÄÚÈİ¸ñÊ½ÎªJSON¡£
+è®¾ç½®è¯·æ±‚å¤´Content-Typeä¸ºapplication/jsonï¼Œè¡¨ç¤ºè¯·æ±‚ä½“çš„å†…å®¹æ ¼å¼ä¸ºJSONã€‚
 FString OutputString;:
 
-ÉùÃ÷Ò»¸öFStringÀàĞÍµÄ±äÁ¿OutputString£¬ÓÃÓÚ´æ´¢ĞòÁĞ»¯ºóµÄJSON×Ö·û´®¡£
+å£°æ˜ä¸€ä¸ªFStringç±»å‹çš„å˜é‡OutputStringï¼Œç”¨äºå­˜å‚¨åºåˆ—åŒ–åçš„JSONå­—ç¬¦ä¸²ã€‚
 TSharedRef<tjsonwriter<>&gt; Writer = TJsonWriterFactory&lt;&gt;::Create(&amp;OutputString);:
 
-´´½¨Ò»¸öJSONĞ´ÈëÆ÷Writer£¬ÓÃÓÚ½«JSON¶ÔÏó×ª»»Îª×Ö·û´®¸ñÊ½¡£TJsonWriter&lt;&gt;ÊÇÒ»¸ö³éÏóÀà£¬TJsonWriterFactory&lt;&gt;::Create()ÓÃÓÚ´´½¨Ò»¸ö¾ßÌåµÄJSONĞ´ÈëÆ÷ÊµÀı£¬ÕâÀïÑ¡ÔñÄ¬ÈÏµÄĞ´ÈëÆ÷ÀàĞÍ£¬&amp;OutputString×÷Îª²ÎÊı´«µİ¸øĞ´ÈëÆ÷£¬ÕâÑùĞ´ÈëÆ÷»á½«Éú³ÉµÄJSON×Ö·û´®Ğ´Èëµ½OutputStringÖĞ¡£
+åˆ›å»ºä¸€ä¸ªJSONå†™å…¥å™¨Writerï¼Œç”¨äºå°†JSONå¯¹è±¡è½¬æ¢ä¸ºå­—ç¬¦ä¸²æ ¼å¼ã€‚TJsonWriter&lt;&gt;æ˜¯ä¸€ä¸ªæŠ½è±¡ç±»ï¼ŒTJsonWriterFactory&lt;&gt;::Create()ç”¨äºåˆ›å»ºä¸€ä¸ªå…·ä½“çš„JSONå†™å…¥å™¨å®ä¾‹ï¼Œè¿™é‡Œé€‰æ‹©é»˜è®¤çš„å†™å…¥å™¨ç±»å‹ï¼Œ&amp;OutputStringä½œä¸ºå‚æ•°ä¼ é€’ç»™å†™å…¥å™¨ï¼Œè¿™æ ·å†™å…¥å™¨ä¼šå°†ç”Ÿæˆçš„JSONå­—ç¬¦ä¸²å†™å…¥åˆ°OutputStringä¸­ã€‚
 FJsonSerializer::Serialize(JsonObject.ToSharedRef(), Writer);:
 
-Ê¹ÓÃFJsonSerializer½«´«ÈëµÄJSON¶ÔÏóJsonObjectĞòÁĞ»¯Îª×Ö·û´®¸ñÊ½£¬²¢Í¨¹ıĞ´ÈëÆ÷WriterĞ´Èëµ½OutputStringÖĞ¡£
+ä½¿ç”¨FJsonSerializerå°†ä¼ å…¥çš„JSONå¯¹è±¡JsonObjectåºåˆ—åŒ–ä¸ºå­—ç¬¦ä¸²æ ¼å¼ï¼Œå¹¶é€šè¿‡å†™å…¥å™¨Writerå†™å…¥åˆ°OutputStringä¸­ã€‚
 Request-&gt;SetContentAsString(OutputString);:
 
-½«ĞòÁĞ»¯ºóµÄJSON×Ö·û´®OutputStringÉèÖÃÎªHTTPÇëÇóµÄÄÚÈİ¡£
+å°†åºåˆ—åŒ–åçš„JSONå­—ç¬¦ä¸²OutputStringè®¾ç½®ä¸ºHTTPè¯·æ±‚çš„å†…å®¹ã€‚
 Request-&gt;OnProcessRequestComplete().BindUObject(this, &amp;UHttpTool::OnHttpRequestComplete);:
 
-°ó¶¨Ò»¸ö»Øµ÷º¯ÊıOnHttpRequestCompleteµ½HTTPÇëÇóÍê³Éºó´¥·¢µÄÊÂ¼şÉÏ¡£ÕâÒâÎ¶×Åµ±ÇëÇóÍê³É£¨ÎŞÂÛ³É¹¦»¹ÊÇÊ§°Ü£©£¬¶¼»áµ÷ÓÃUHttpTool::OnHttpRequestComplete·½·¨À´´¦ÀíÏìÓ¦¡£BindUObjectÓÃÓÚ½«»Øµ÷º¯ÊıÓëµ±Ç°¶ÔÏóthis°ó¶¨ÔÚÒ»Æğ¡£
+ç»‘å®šä¸€ä¸ªå›è°ƒå‡½æ•°OnHttpRequestCompleteåˆ°HTTPè¯·æ±‚å®Œæˆåè§¦å‘çš„äº‹ä»¶ä¸Šã€‚è¿™æ„å‘³ç€å½“è¯·æ±‚å®Œæˆï¼ˆæ— è®ºæˆåŠŸè¿˜æ˜¯å¤±è´¥ï¼‰ï¼Œéƒ½ä¼šè°ƒç”¨UHttpTool::OnHttpRequestCompleteæ–¹æ³•æ¥å¤„ç†å“åº”ã€‚BindUObjectç”¨äºå°†å›è°ƒå‡½æ•°ä¸å½“å‰å¯¹è±¡thisç»‘å®šåœ¨ä¸€èµ·ã€‚
 Request-&gt;ProcessRequest();:
 
-·¢ËÍHTTPÇëÇóµ½Ö¸¶¨µÄURL¡£´ËÊ±£¬ÇëÇóÒÑ¾­°üº¬ÁËËùÓĞµÄ±ØÒªĞÅÏ¢£¨URL¡¢ÇëÇó·½·¨¡¢ÇëÇóÍ·ºÍÄÚÈİ£©£¬²¢±»Ìá½»¸øHTTPÄ£¿é´¦Àí¡£Ö®ºó£¬µ±·şÎñÆ÷ÏìÓ¦ÇëÇóÊ±£¬»á´¥·¢Ö®Ç°°ó¶¨µÄ»Øµ÷º¯ÊıOnHttpRequestComplete¡£
-×Ü½á
-Õâ¶Î´úÂëµÄÖ÷Òª¹¦ÄÜÊÇÍ¨¹ıUE4µÄHTTPÄ£¿é·¢ËÍÒ»¸öPOSTÀàĞÍµÄHTTPÇëÇó£¬½«JSON¸ñÊ½µÄÊı¾İ×÷ÎªÇëÇóÌå·¢ËÍµ½Ö¸¶¨µÄURL£¬²¢ÇÒÔÚÇëÇóÍê³ÉºóÍ¨¹ı°ó¶¨µÄ»Øµ÷º¯Êı´¦ÀíÏìÓ¦¡£ÕâÍ¨³£ÓÃÓÚ¿Í»§¶ËĞèÒªÏò·şÎñÆ÷·¢ËÍÊı¾İ²¢»ñÈ¡·şÎñÆ÷ÏìÓ¦µÄ³¡¾°£¬±ÈÈçÓÃ»§×¢²á¡¢µÇÂ¼ÑéÖ¤¡¢Ìá½»±íµ¥µÈ¡£</tjsonwriter<></ihttprequest,>
+å‘é€HTTPè¯·æ±‚åˆ°æŒ‡å®šçš„URLã€‚æ­¤æ—¶ï¼Œè¯·æ±‚å·²ç»åŒ…å«äº†æ‰€æœ‰çš„å¿…è¦ä¿¡æ¯ï¼ˆURLã€è¯·æ±‚æ–¹æ³•ã€è¯·æ±‚å¤´å’Œå†…å®¹ï¼‰ï¼Œå¹¶è¢«æäº¤ç»™HTTPæ¨¡å—å¤„ç†ã€‚ä¹‹åï¼Œå½“æœåŠ¡å™¨å“åº”è¯·æ±‚æ—¶ï¼Œä¼šè§¦å‘ä¹‹å‰ç»‘å®šçš„å›è°ƒå‡½æ•°OnHttpRequestCompleteã€‚
+æ€»ç»“
+è¿™æ®µä»£ç çš„ä¸»è¦åŠŸèƒ½æ˜¯é€šè¿‡UE4çš„HTTPæ¨¡å—å‘é€ä¸€ä¸ªPOSTç±»å‹çš„HTTPè¯·æ±‚ï¼Œå°†JSONæ ¼å¼çš„æ•°æ®ä½œä¸ºè¯·æ±‚ä½“å‘é€åˆ°æŒ‡å®šçš„URLï¼Œå¹¶ä¸”åœ¨è¯·æ±‚å®Œæˆåé€šè¿‡ç»‘å®šçš„å›è°ƒå‡½æ•°å¤„ç†å“åº”ã€‚è¿™é€šå¸¸ç”¨äºå®¢æˆ·ç«¯éœ€è¦å‘æœåŠ¡å™¨å‘é€æ•°æ®å¹¶è·å–æœåŠ¡å™¨å“åº”çš„åœºæ™¯ï¼Œæ¯”å¦‚ç”¨æˆ·æ³¨å†Œã€ç™»å½•éªŒè¯ã€æäº¤è¡¨å•ç­‰ã€‚</tjsonwriter<></ihttprequest,>
 
 */
+
+
+
